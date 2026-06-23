@@ -1,0 +1,56 @@
+@for (m of stack(); track m.id) {
+  <div
+    class="fixed inset-0 flex"
+    [class.items-center]="m.config.kind === 'dialog'"
+    [class.justify-center]="m.config.kind === 'dialog'"
+    [class.p-4]="m.config.kind === 'dialog'"
+    [class.justify-end]="m.config.kind === 'sheet' && m.config.side !== 'left'"
+    [class.justify-start]="m.config.kind === 'sheet' && m.config.side === 'left'"
+    [style.z-index]="m.zIndex"
+  >
+    <div
+      class="modal-backdrop"
+      [class.is-leaving]="m.closing()"
+      aria-hidden="true"
+      (click)="onBackdrop(m)"
+    ></div>
+
+    <div
+      data-modal-panel
+      tabindex="-1"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="m.config.title ? 'modal-title-' + m.id : null"
+      [class]="panelClass(m)"
+    >
+      @if (m.config.title) {
+        <div class="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <h2 [id]="'modal-title-' + m.id" class="text-md font-semibold text-content">
+            {{ m.config.title }}
+          </h2>
+          @if (m.config.showClose) {
+            <button
+              type="button"
+              class="btn-ghost btn-icon btn-sm"
+              aria-label="Close"
+              (click)="m.ref.dismiss()"
+            >
+              <lucide-icon [img]="Icons.X" [size]="16" />
+            </button>
+          }
+        </div>
+      }
+
+      <div class="modal-body">
+        @if (m.isTemplate) {
+          <ng-container
+            [ngTemplateOutlet]="$any(m.content)"
+            [ngTemplateOutletContext]="{ $implicit: m.config.data, data: m.config.data, ref: m.ref }"
+          />
+        } @else {
+          <ng-container [ngComponentOutlet]="$any(m.content)" [ngComponentOutletInjector]="m.injector" />
+        }
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,49 @@
+<div class="relative">
+  <button
+    type="button"
+    class="btn-ghost btn-icon"
+    (click)="toggle()"
+    aria-haspopup="true"
+    [attr.aria-expanded]="open()"
+    aria-label="Appearance"
+    title="Appearance"
+  >
+    <i-lucide [img]="Icons.Palette" [size]="17"></i-lucide>
+  </button>
+
+  @if (open()) {
+    <div
+      class="absolute right-0 z-40 mt-2 w-64 rounded-lg border border-line bg-surface p-2"
+      style="box-shadow: var(--shadow-pop)"
+      role="menu"
+    >
+      <p class="px-1.5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-subtle">Mode</p>
+      <div class="grid grid-cols-2 gap-1">
+        <button type="button" class="seg" [class.seg-active]="theme.mode() === 'light'" (click)="theme.setMode('light')">
+          <i-lucide [img]="Icons.Sun" [size]="15"></i-lucide> Light
+        </button>
+        <button type="button" class="seg" [class.seg-active]="theme.mode() === 'dark'" (click)="theme.setMode('dark')">
+          <i-lucide [img]="Icons.Moon" [size]="15"></i-lucide> Dark
+        </button>
+      </div>
+
+      <div class="my-2 border-t border-line"></div>
+
+      <p class="px-1.5 pb-1.5 text-xs font-semibold uppercase tracking-wide text-subtle">Theme</p>
+      <div class="space-y-0.5">
+        @for (p of theme.palettes; track p.id) {
+          <button type="button" class="menu-item" (click)="selectPalette(p.id)" role="menuitemradio" [attr.aria-checked]="theme.palette() === p.id">
+            <span class="h-4 w-4 shrink-0 rounded-full border border-line-strong" [style.background]="p.swatch"></span>
+            <span class="flex min-w-0 flex-1 flex-col text-left leading-tight">
+              <span class="truncate font-medium text-content">{{ p.label }}</span>
+              <span class="truncate text-xs text-subtle">{{ p.description }}</span>
+            </span>
+            @if (theme.palette() === p.id) {
+              <i-lucide [img]="Icons.Check" [size]="15" class="shrink-0 text-primary-600"></i-lucide>
+            }
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

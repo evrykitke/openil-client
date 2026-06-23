@@ -1,0 +1,96 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">New goods receipt</h1>
+  <p class="text-sm text-muted">Receive against a purchase order. Quantities default to the outstanding balance.</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="card p-4">
+    @if (shownError()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ shownError() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Purchase order</label>
+          <p-select formControlName="purchase_order_id" [options]="poOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" placeholder="Select PO" appendTo="body"
+            styleClass="w-full" (onChange)="onPoChange()" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Receiving warehouse</label>
+          <p-select formControlName="warehouse_id" [options]="warehouseOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" placeholder="Select warehouse" appendTo="body"
+            styleClass="w-full" />
+          @if (form.controls.warehouse_id.touched && form.controls.warehouse_id.invalid) {
+            <p class="mt-1 text-sm text-danger-600">Required.</p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Receipt date</label>
+          <p-datepicker formControlName="receipt_date" dateFormat="yy-mm-dd" [showIcon]="true"
+            styleClass="w-full" appendTo="body" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Delivery note #</label>
+          <input type="text" formControlName="supplier_delivery_note" class="input" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Inspection result</label>
+          <p-select formControlName="inspection_result" [options]="inspectionResults" optionLabel="label"
+            optionValue="value" appendTo="body" styleClass="w-full" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Notes</label>
+          <input type="text" formControlName="notes" class="input" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[52rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">Item</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Ordered</th>
+              <th class="py-1 pr-2 text-right">Received</th>
+              <th class="py-1 pr-2 text-right">Accepted</th>
+              <th class="py-1 pr-2 text-right">Rejected</th>
+              <th class="py-1 pr-2 text-right">Unit cost</th>
+              <th class="py-1 pr-2">Batch</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="lines">
+            @for (g of lines.controls; track $index; let i = $index) {
+              <tr [formGroupName]="i" class="border-t border-border align-top">
+                <td class="py-1 pr-2 text-content">{{ itemLabel(g.value.item_id) }}</td>
+                <td class="py-1 pr-2">{{ unitCode(g.value.unit_of_measure_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ g.value.ordered_quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2"><input type="number" step="0.01" formControlName="received_quantity" class="input w-20 text-right" /></td>
+                <td class="py-1 pr-2"><input type="number" step="0.01" formControlName="accepted_quantity" class="input w-20 text-right" /></td>
+                <td class="py-1 pr-2"><input type="number" step="0.01" formControlName="rejected_quantity" class="input w-20 text-right" /></td>
+                <td class="py-1 pr-2"><input type="number" step="0.0001" formControlName="unit_cost" class="input w-24 text-right" /></td>
+                <td class="py-1 pr-2"><input type="text" formControlName="batch_number" class="input w-28" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-border pt-3">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> }
+          Create draft
+        </button>
+        <a routerLink="/procurement/goods-receipts" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

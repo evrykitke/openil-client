@@ -1,0 +1,81 @@
+@if (!modules().length) {
+  <p class="px-1 py-6 text-center text-sm text-subtle">No permissions to display.</p>
+} @else {
+  <!-- Module tab strip -->
+  <div class="mb-3 flex flex-wrap gap-1 border-b border-line">
+    @for (m of modules(); track m.module; let i = $index) {
+      <button type="button"
+              class="-mb-px border-b-2 px-3 py-1.5 text-sm transition-colors"
+              [class]="active() === i
+                ? 'border-primary-500 font-medium text-primary-700 dark:text-primary-300'
+                : 'border-transparent text-muted hover:text-content'"
+              (click)="select(i)">
+        {{ m.moduleLabel }}
+        <span class="ml-1 rounded-full bg-surface-inset px-1.5 text-xs text-muted">{{ m.count }}</span>
+      </button>
+    }
+  </div>
+
+  @if (activeModule(); as m) {
+    @if (mode() === 'role') {
+      <div class="mb-2 flex items-center justify-end gap-1 text-xs">
+        <button type="button" class="text-primary-600 hover:underline dark:text-primary-400" (click)="setModuleAll(m, true)">Select all</button>
+        <span class="text-subtle">·</span>
+        <button type="button" class="text-muted hover:underline" (click)="setModuleAll(m, false)">Clear</button>
+      </div>
+    }
+
+    <div class="space-y-4">
+      @for (g of m.groups; track g.entityLabel) {
+        <div class="rounded-lg border border-line">
+          <p class="border-b border-line bg-surface-muted/50 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-subtle">
+            {{ g.entityLabel }}
+          </p>
+          <div class="divide-y divide-line/60">
+            @for (perm of g.permissions; track perm.parsed.name) {
+              <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+                @if (mode() === 'role') {
+                  <label class="flex flex-1 cursor-pointer items-center gap-2">
+                    <input type="checkbox" class="checkbox"
+                           [checked]="isChecked(perm.parsed.name)"
+                           (change)="toggle(perm.parsed.name, $any($event.target).checked)" />
+                    <span class="text-sm text-content">{{ perm.parsed.actionLabel }}</span>
+                  </label>
+                } @else {
+                  <div class="flex items-center gap-2">
+                    <span class="h-2 w-2 rounded-full"
+                          [class]="isEffective(perm) ? 'bg-success-500' : 'bg-surface-400'"></span>
+                    <span class="text-sm text-content">{{ perm.parsed.actionLabel }}</span>
+                    @if (perm.fromRole) {
+                      <span class="rounded bg-primary-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
+                        From role
+                      </span>
+                    }
+                  </div>
+
+                  <div class="inline-flex overflow-hidden rounded-md border border-line text-xs">
+                    <button type="button" class="px-2 py-0.5"
+                            [class]="stateOf(perm.parsed.name) === 'inherit' ? 'bg-surface-muted font-medium text-content' : 'text-muted hover:bg-surface-muted'"
+                            (click)="set(perm.parsed.name, 'inherit')">
+                      Inherit
+                    </button>
+                    <button type="button" class="border-l border-line px-2 py-0.5"
+                            [class]="stateOf(perm.parsed.name) === 'grant' ? 'bg-success-50 font-medium text-success-700 dark:bg-success-500/10 dark:text-success-400' : 'text-muted hover:bg-surface-muted'"
+                            (click)="set(perm.parsed.name, 'grant')">
+                      Grant
+                    </button>
+                    <button type="button" class="border-l border-line px-2 py-0.5"
+                            [class]="stateOf(perm.parsed.name) === 'deny' ? 'bg-danger-50 font-medium text-danger-700 dark:bg-danger-500/10 dark:text-danger-400' : 'text-muted hover:bg-surface-muted'"
+                            (click)="set(perm.parsed.name, 'deny')">
+                      Deny
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

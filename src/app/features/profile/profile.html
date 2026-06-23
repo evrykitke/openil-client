@@ -1,0 +1,248 @@
+<div class="mb-4">
+  <h1 class="text-2xl font-semibold tracking-tight text-content">My profile</h1>
+  <p class="mt-0.5 text-sm text-muted">Manage your account and preferences.</p>
+</div>
+
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-[240px_1fr]">
+  <!-- Left: identity + section nav -->
+  <aside class="card h-max p-2">
+    <div class="flex items-center gap-3 px-2 py-2">
+      <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-500 to-primary-700 text-md font-semibold text-white shadow-sm">
+        {{ user()?.initials || '?' }}
+      </span>
+      <div class="min-w-0">
+        <p class="truncate text-base font-medium text-content">{{ user()?.email || 'Account' }}</p>
+        <p class="truncate text-xs text-subtle">{{ user()?.tenant }}</p>
+      </div>
+    </div>
+
+    <div class="my-1.5 border-t border-line"></div>
+
+    <nav class="space-y-0.5">
+      @for (item of nav; track item.id) {
+        <button
+          type="button"
+          (click)="select(item.id)"
+          class="relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-base transition-colors"
+          [class]="section() === item.id
+            ? 'bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/15 dark:text-primary-300 before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-600 dark:before:bg-primary-400'
+            : 'text-muted hover:bg-surface-muted hover:text-content'"
+        >
+          <i-lucide [img]="item.icon" [size]="17" class="shrink-0"></i-lucide>
+          <span class="flex min-w-0 flex-col leading-tight">
+            <span class="truncate">{{ item.label }}</span>
+            <span class="truncate text-xs font-normal text-subtle">{{ item.description }}</span>
+          </span>
+        </button>
+      }
+    </nav>
+  </aside>
+
+  <!-- Right: active section content -->
+  <section class="card p-5">
+    @switch (section()) {
+      @case ('general') {
+        <h2 class="text-md font-semibold text-content">General</h2>
+        <p class="mt-0.5 text-sm text-muted">Your account information.</p>
+
+        <dl class="mt-4 max-w-lg divide-y divide-line border-t border-line">
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <dt class="text-muted">Email</dt>
+            <dd class="truncate text-content">{{ user()?.email || '—' }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <dt class="text-muted">Workspace</dt>
+            <dd class="truncate text-content">{{ user()?.tenant || '—' }}</dd>
+          </div>
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <dt class="text-muted">User ID</dt>
+            <dd class="truncate font-mono text-sm text-content">{{ user()?.userId || '—' }}</dd>
+          </div>
+        </dl>
+      }
+
+      @case ('security') {
+        <h2 class="text-md font-semibold text-content">Change password</h2>
+        <p class="mt-0.5 text-sm text-muted">Choose a strong password that meets your organization's security policy.</p>
+
+        <form [formGroup]="form" (ngSubmit)="changePassword()" class="mt-3 max-w-md space-y-3">
+          <div>
+            <label class="mb-1 block text-sm font-medium text-content">Current password</label>
+            <input type="password" formControlName="current_password" class="input" autocomplete="current-password" />
+            @if (form.controls.current_password.touched && form.controls.current_password.invalid) {
+              <p class="mt-1 text-sm text-danger-600">Required.</p>
+            }
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium text-content">New password</label>
+            <input type="password" formControlName="new_password" class="input" autocomplete="new-password" />
+            @if (form.controls.new_password.touched && form.controls.new_password.invalid) {
+              <p class="mt-1 text-sm text-danger-600">At least 8 characters.</p>
+            }
+          </div>
+          <div>
+            <label class="mb-1 block text-sm font-medium text-content">Confirm new password</label>
+            <input type="password" formControlName="confirm" class="input" autocomplete="new-password" />
+            @if (form.controls.confirm.touched && form.hasError('mismatch')) {
+              <p class="mt-1 text-sm text-danger-600">Passwords don't match.</p>
+            }
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (saving()) { <app-spinner [size]="15" /> }
+            {{ saving() ? 'Saving…' : 'Update password' }}
+          </button>
+        </form>
+
+        <!-- Two-factor authentication -->
+        <div class="my-6 border-t border-line"></div>
+        <div class="flex items-start gap-2.5">
+          <i-lucide [img]="Icons.ShieldCheck" [size]="18" class="mt-0.5 shrink-0 text-primary-600"></i-lucide>
+          <div>
+            <h2 class="text-md font-semibold text-content">Two-factor authentication</h2>
+            <p class="mt-0.5 text-sm text-muted">
+              Add a one-time code from an authenticator app (Google Authenticator, Authy, 1Password)
+              to your sign-in.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-4 max-w-md">
+          @if (twoFactorEnabled() === null) {
+            <app-spinner [size]="16" />
+          } @else if (enrollment(); as enr) {
+            <!-- Enrollment in progress: show QR + secret + confirm -->
+            <div class="rounded-lg border border-line bg-surface-muted p-4">
+              <p class="text-sm text-muted">
+                Scan this QR code with your authenticator app, then enter the 6-digit code it shows.
+              </p>
+              <div class="mt-3 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+                @if (qrDataUrl(); as qr) {
+                  <img [src]="qr" alt="Authenticator QR code" class="h-44 w-44 rounded-md border border-line bg-white p-1" />
+                }
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-medium text-subtle">Or enter this key manually</p>
+                  <code class="mt-1 block break-all rounded-md border border-line bg-app px-2 py-1.5 font-mono text-sm text-content">{{ enr.secret }}</code>
+                </div>
+              </div>
+
+              <form [formGroup]="codeForm" (ngSubmit)="confirmEnrollment()" class="mt-4 space-y-2">
+                <label class="block text-sm font-medium text-content">Verification code</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  formControlName="code"
+                  class="input max-w-[12rem] tracking-[0.3em]"
+                  placeholder="000000"
+                  maxlength="6"
+                />
+                @if (codeForm.controls.code.touched && codeForm.controls.code.invalid) {
+                  <p class="text-sm text-danger-600">Enter the 6-digit code.</p>
+                }
+                <div class="flex gap-2 pt-1">
+                  <button type="submit" class="btn-primary" [disabled]="twoFactorBusy()">
+                    @if (twoFactorBusy()) { <app-spinner [size]="15" /> }
+                    {{ twoFactorBusy() ? 'Verifying…' : 'Enable' }}
+                  </button>
+                  <button type="button" class="btn-secondary" (click)="cancelEnrollment()" [disabled]="twoFactorBusy()">
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            </div>
+          } @else if (twoFactorEnabled()) {
+            <!-- Active: offer disable (requires a live code) -->
+            <div class="rounded-lg border border-success-100 bg-success-50 px-3 py-2.5 text-sm text-success-700 dark:border-success-500/30 dark:bg-success-500/10 dark:text-success-500">
+              Two-factor authentication is <span class="font-semibold">enabled</span>.
+            </div>
+            <form [formGroup]="codeForm" (ngSubmit)="disableTwoFactor()" class="mt-3 space-y-2">
+              <label class="block text-sm font-medium text-content">Enter a code to turn it off</label>
+              <input
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                formControlName="code"
+                class="input max-w-[12rem] tracking-[0.3em]"
+                placeholder="000000"
+                maxlength="6"
+              />
+              <button type="submit" class="btn-danger" [disabled]="twoFactorBusy()">
+                @if (twoFactorBusy()) { <app-spinner [size]="15" /> }
+                {{ twoFactorBusy() ? 'Disabling…' : 'Disable two-factor' }}
+              </button>
+            </form>
+          } @else {
+            <!-- Off: offer to set up -->
+            <button type="button" class="btn-primary" (click)="startEnrollment()" [disabled]="twoFactorBusy()">
+              @if (twoFactorBusy()) { <app-spinner [size]="15" /> }
+              Set up two-factor authentication
+            </button>
+          }
+        </div>
+      }
+
+      @case ('preferences') {
+        <h2 class="text-md font-semibold text-content">Appearance</h2>
+        <p class="mt-0.5 text-sm text-muted">Personalize how the workspace looks.</p>
+
+        <!-- Mode -->
+        <p class="mt-4 mb-1.5 text-sm font-medium text-content">Mode</p>
+        <div class="inline-grid grid-cols-2 gap-1">
+          <button type="button" class="seg" [class.seg-active]="theme.mode() === 'light'" (click)="theme.setMode('light')">
+            <i-lucide [img]="Icons.Sun" [size]="15"></i-lucide> Light
+          </button>
+          <button type="button" class="seg" [class.seg-active]="theme.mode() === 'dark'" (click)="theme.setMode('dark')">
+            <i-lucide [img]="Icons.Moon" [size]="15"></i-lucide> Dark
+          </button>
+        </div>
+
+        <!-- Theme -->
+        <p class="mt-6 mb-2 text-sm font-medium text-content">Theme</p>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          @for (p of theme.palettes; track p.id) {
+            <button
+              type="button"
+              (click)="theme.setPalette(p.id)"
+              class="rounded-lg border p-1.5 text-left transition-colors"
+              [class]="theme.palette() === p.id
+                ? 'border-primary-500 ring-2 ring-primary-500/40'
+                : 'border-line hover:border-line-strong'"
+            >
+              <!-- Live mini-mock rendered in the palette's own tokens -->
+              <div
+                [class]="'theme-' + p.id + (theme.mode() === 'dark' ? ' dark' : '')"
+                class="overflow-hidden rounded-md"
+                style="border: 1px solid var(--line); background: var(--app)"
+              >
+                <div class="flex h-20">
+                  <div class="w-1/3 space-y-1 p-2" style="background: var(--surface); border-right: 1px solid var(--line)">
+                    <div class="h-1.5 rounded" style="background: var(--color-primary-600)"></div>
+                    <div class="h-1 rounded" style="background: var(--line-strong)"></div>
+                    <div class="h-1 w-2/3 rounded" style="background: var(--line-strong)"></div>
+                  </div>
+                  <div class="flex-1 space-y-1.5 p-2">
+                    <div class="h-2 w-2/3 rounded" style="background: var(--content)"></div>
+                    <div class="h-1 w-full rounded" style="background: var(--line-strong)"></div>
+                    <div class="h-1 w-5/6 rounded" style="background: var(--line-strong)"></div>
+                    <div class="mt-1.5 h-3 w-1/2 rounded" style="background: var(--color-primary-600)"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Label -->
+              <div class="mt-2 flex items-center gap-2 px-0.5">
+                <span class="h-3 w-3 shrink-0 rounded-full border border-line-strong" [style.background]="p.swatch"></span>
+                <span class="text-sm font-medium text-content">{{ p.label }}</span>
+                @if (theme.palette() === p.id) {
+                  <i-lucide [img]="Icons.Check" [size]="15" class="ml-auto shrink-0 text-primary-600"></i-lucide>
+                }
+              </div>
+              <p class="px-0.5 text-xs text-subtle">{{ p.description }}</p>
+            </button>
+          }
+        </div>
+      }
+    }
+  </section>
+</div>

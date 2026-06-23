@@ -1,0 +1,94 @@
+<div class="mb-4">
+  <h1 class="text-2xl font-semibold tracking-tight text-content">Application settings</h1>
+  <p class="mt-0.5 text-sm text-muted">Outbound email and audit-trail policy for this workspace.</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center px-4 py-16">
+    <app-spinner [size]="22" />
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
+    <!-- SMTP -->
+    <section class="card p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-md font-semibold text-content">Email (SMTP)</h2>
+          <p class="text-sm text-muted">Used for sign-up, password resets, and two-factor codes.</p>
+        </div>
+        <label class="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" class="checkbox" formControlName="smtpEnabled" [attr.disabled]="canEdit ? null : true" />
+          <span class="text-content">Enabled</span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium text-content">Host</label>
+          <input type="text" class="input" formControlName="smtpHost" placeholder="smtp.example.com" [readonly]="!canEdit" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Port</label>
+          <input type="number" class="input" formControlName="smtpPort" placeholder="587" [readonly]="!canEdit" />
+        </div>
+        <label class="flex items-end gap-2 pb-2 text-sm">
+          <input type="checkbox" class="checkbox" formControlName="smtpUseTls" [attr.disabled]="canEdit ? null : true" />
+          <span class="text-content">Use TLS</span>
+        </label>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Username</label>
+          <input type="text" class="input" formControlName="smtpUsername" autocomplete="off" [readonly]="!canEdit" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Password</label>
+          <input type="password" class="input" formControlName="smtpPassword" autocomplete="new-password"
+                 [placeholder]="passwordSet() ? '•••••••• (unchanged)' : ''" [readonly]="!canEdit" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">From email</label>
+          <input type="email" class="input" formControlName="smtpFromEmail" placeholder="no-reply@example.com" [readonly]="!canEdit" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">From name</label>
+          <input type="text" class="input" formControlName="smtpFromName" placeholder="Acme Inc." [readonly]="!canEdit" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Audit -->
+    <section class="card p-5">
+      <div class="mb-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-md font-semibold text-content">Audit trail</h2>
+          <p class="text-sm text-muted">Record who changed what across the workspace.</p>
+        </div>
+        <label class="flex cursor-pointer items-center gap-2 text-sm">
+          <input type="checkbox" class="checkbox" formControlName="auditEnabled" [attr.disabled]="canEdit ? null : true" />
+          <span class="text-content">Enabled</span>
+        </label>
+      </div>
+
+      <div class="max-w-xs">
+        <label class="mb-1 block text-sm font-medium text-content">Retention (days)</label>
+        <input type="number" class="input" formControlName="auditRetentionDays" min="1" [readonly]="!canEdit" />
+        @if (form.controls.auditRetentionDays.touched && form.controls.auditRetentionDays.invalid) {
+          <p class="mt-1 text-sm text-danger-600">Retention must be at least 1 day.</p>
+        }
+      </div>
+
+      <div class="mt-3 flex items-start gap-2 rounded-md bg-warning-50 px-3 py-2 text-xs text-warning-800 dark:bg-warning-500/10 dark:text-warning-300">
+        <i class="pi pi-info-circle mt-0.5" style="font-size: 0.8rem"></i>
+        <span>Audit logs build up quickly and consume storage that needs maintenance — it is standard
+          procedure to periodically clean old audit logs.</span>
+      </div>
+    </section>
+
+    @if (canEdit) {
+      <div class="flex justify-end">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> <span>Saving…</span> } @else { <span>Save settings</span> }
+        </button>
+      </div>
+    }
+  </form>
+}

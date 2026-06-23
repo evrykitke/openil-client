@@ -1,0 +1,106 @@
+<app-page-toolbar
+  title="Roles"
+  description="Roles and their permissions. Expand a row to browse permissions."
+  [actions]="toolbarActions"
+  (action)="onToolbar($event)"
+/>
+
+@if (editing(); as draft) {
+  <div class="card mb-3 p-4">
+    <h2 class="mb-3 text-md font-semibold text-content">{{ draft.id ? 'Edit role' : 'New role' }}</h2>
+
+    @if (editError()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ editError() }}
+      </div>
+    }
+
+    <div class="mb-4 max-w-sm">
+      <label class="mb-1 block text-sm font-medium text-content">Role name</label>
+      <input type="text" class="input" [value]="draft.name" (input)="onName($any($event.target).value)"
+             placeholder="e.g. Accountant" autocomplete="off" />
+    </div>
+
+    <label class="mb-1 block text-sm font-medium text-content">Permissions</label>
+    <p class="mb-2 text-xs text-subtle">Check the permissions this role grants. Users get the union of their roles.</p>
+    <app-permissions-editor
+      mode="role"
+      [catalog]="catalog()"
+      [grants]="draft.permissions"
+      (changed)="onPermissions($event)"
+    />
+
+    <div class="mt-4 flex items-center gap-2 border-t border-line pt-3">
+      <button type="button" class="btn-primary" [disabled]="saving()" (click)="save()">
+        {{ saving() ? 'Saving…' : (draft.id ? 'Save role' : 'Create role') }}
+      </button>
+      <button type="button" class="btn-secondary" (click)="cancel()">Cancel</button>
+    </div>
+  </div>
+}
+
+@if (loading()) {
+  <div class="card flex items-center justify-center px-4 py-16 text-muted">
+    <span class="text-sm">Loading roles…</span>
+  </div>
+} @else if (error()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ error() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (!roles().length) {
+  <div class="card px-4 py-16 text-center">
+    <p class="text-sm font-medium text-content">No roles yet</p>
+    @if (canCreate) {
+      <button type="button" class="btn-primary btn-sm mt-3" (click)="startCreate()">Create the first role</button>
+    }
+  </div>
+} @else {
+  <div class="space-y-2">
+    @for (r of roles(); track r.id) {
+      <div class="card overflow-hidden p-0">
+        <div class="flex items-center gap-3 px-4 py-3">
+          <button type="button"
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-500/10 dark:text-primary-300"
+                  (click)="toggleExpand(r.id)" [title]="isExpanded(r.id) ? 'Collapse' : 'Expand'">
+            <i class="pi pi-shield" style="font-size: 0.85rem"></i>
+          </button>
+
+          <button type="button" class="min-w-0 flex-1 text-left" (click)="toggleExpand(r.id)">
+            <p class="truncate font-medium text-content">{{ r.name }}</p>
+            <p class="text-xs text-muted">
+              {{ r.permissions.length }} permission{{ r.permissions.length === 1 ? '' : 's' }}
+            </p>
+          </button>
+
+          <div class="flex items-center gap-1">
+            @if (canEdit) {
+              <button type="button" class="btn-ghost btn-sm" title="Edit role" (click)="startEdit(r)">
+                <i class="pi pi-pencil" style="font-size: 0.75rem"></i>
+              </button>
+            }
+            @if (canDelete) {
+              <button type="button" class="btn-ghost btn-sm text-danger-600" title="Delete role" (click)="remove(r)">
+                <i class="pi pi-trash" style="font-size: 0.75rem"></i>
+              </button>
+            }
+            <button type="button" class="flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surface-muted"
+                    (click)="toggleExpand(r.id)" [title]="isExpanded(r.id) ? 'Collapse' : 'Expand'">
+              <i class="pi" [class.pi-chevron-down]="isExpanded(r.id)" [class.pi-chevron-right]="!isExpanded(r.id)" style="font-size: 0.7rem"></i>
+            </button>
+          </div>
+        </div>
+
+        @if (isExpanded(r.id)) {
+          <div class="border-t border-line bg-surface-muted/40 p-4">
+            @if (r.permissions.length) {
+              <app-permissions-viewer [permissions]="r.permissions" />
+            } @else {
+              <p class="text-sm text-subtle">This role has no permissions.</p>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+}

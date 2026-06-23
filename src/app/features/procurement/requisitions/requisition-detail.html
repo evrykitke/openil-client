@@ -1,0 +1,126 @@
+<div class="mb-4 flex items-center gap-2">
+  <a routerLink="/procurement/requisitions" class="btn-secondary btn-sm">← Requisitions</a>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (req(); as r) {
+  <div class="space-y-4">
+    <div class="card p-4">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-content">{{ r.requisition_number }}</h1>
+          <p class="text-sm text-muted">Priority: {{ r.priority }}</p>
+        </div>
+        <span class="text-sm font-medium" [class]="statusClass(r.status)">{{ r.status }}</span>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div>
+          <dt class="text-muted">Estimated total</dt>
+          <dd class="text-content">{{ r.estimated_total | number: '1.2-2' }} {{ r.currency_code }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Required by</dt>
+          <dd class="text-content">{{ r.required_date ? (r.required_date | date: 'mediumDate') : '—' }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Created</dt>
+          <dd class="text-content">{{ r.created_at | date: 'mediumDate' }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Lines</dt>
+          <dd class="text-content">{{ r.lines.length }}</dd>
+        </div>
+      </dl>
+      @if (r.justification) {
+        <p class="mt-3 text-sm text-content"><span class="text-muted">Justification:</span> {{ r.justification }}</p>
+      }
+    </div>
+
+    <!-- Lines -->
+    <div class="card p-4">
+      <h2 class="mb-3 text-sm font-semibold text-content">Lines</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[40rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">#</th>
+              <th class="py-1 pr-2">Description</th>
+              <th class="py-1 pr-2 text-right">Qty</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Est. price</th>
+              <th class="py-1 pr-2 text-right">Line total</th>
+              <th class="py-1 pr-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of r.lines; track l.id) {
+              <tr class="border-t border-border">
+                <td class="py-1 pr-2">{{ l.line_number }}</td>
+                <td class="py-1 pr-2 text-content">{{ l.description }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2">{{ unitCode(l.unit_of_measure_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">
+                  {{ l.estimated_unit_price != null ? (l.estimated_unit_price | number: '1.2-2') : '—' }}
+                </td>
+                <td class="py-1 pr-2 text-right tabular-nums">
+                  {{ l.estimated_line_total != null ? (l.estimated_line_total | number: '1.2-2') : '—' }}
+                </td>
+                <td class="py-1 pr-2 text-muted">{{ l.status }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Workflow actions -->
+    <div class="card p-4">
+      <h2 class="mb-1 text-sm font-semibold text-content">Workflow</h2>
+      @if (error()) {
+        <div class="my-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+          {{ error() }}
+        </div>
+      }
+      @if (canSubmit() || canDecide() || canCancel()) {
+        @if (canDecide()) {
+          <p class="mb-3 text-sm text-muted">
+            This requisition is awaiting approval. If an approval workflow is configured, decisions are
+            made from the Approvals inbox; the buttons below are the manual fallback.
+          </p>
+        }
+        <div class="flex flex-wrap items-center gap-2">
+          @if (canSubmit()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="submit()">
+              @if (acting()) { <app-spinner [size]="15" /> }
+              Submit for approval
+            </button>
+          }
+          @if (canDecide()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="approve()">
+              @if (acting()) { <app-spinner [size]="15" /> }
+              Approve
+            </button>
+            <button type="button" class="btn-secondary text-danger-600" [disabled]="acting()" (click)="confirmReject()">
+              Reject
+            </button>
+          }
+          @if (canCancel()) {
+            <button type="button" class="btn-secondary" [disabled]="acting()" (click)="confirmCancel()">
+              Cancel requisition
+            </button>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-muted">No actions available for this requisition in its current state.</p>
+      }
+    </div>
+  </div>
+}
+
+<p-confirmDialog />

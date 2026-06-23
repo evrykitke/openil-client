@@ -1,0 +1,95 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">Stock Ledger</h1>
+  <p class="text-sm text-muted">On-hand balances and the perpetual movement history for an item.</p>
+</div>
+
+@if (loadingRef()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="mb-4 w-80">
+    <label class="mb-1 block text-sm font-medium text-content">Item</label>
+    <p-select [options]="itemOptions()" [ngModel]="itemId()" (ngModelChange)="onItemChange($event)"
+      optionLabel="label" optionValue="value" [filter]="true" placeholder="Select an item" appendTo="body"
+      styleClass="w-full" />
+  </div>
+
+  @if (error()) {
+    <div class="card px-4 py-12 text-center"><p class="text-sm text-danger-600">{{ error() }}</p></div>
+  } @else if (!itemId()) {
+    <div class="card px-4 py-12 text-center text-sm text-muted">Select an item to view its stock position.</div>
+  } @else if (loading()) {
+    <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+  } @else {
+    <div class="space-y-4">
+      <!-- On-hand summary -->
+      <div class="card p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-content">On hand</h2>
+          <span class="text-sm text-muted">Total: <span class="font-medium text-content tabular-nums">{{ totalOnHand() | number: '1.0-4' }}</span></span>
+        </div>
+        @if (onHand().length) {
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-muted">
+                <th class="py-1 pr-2">Warehouse</th>
+                <th class="py-1 pr-2 text-right">Quantity on hand</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (b of onHand(); track b.warehouse_id) {
+                <tr class="border-t border-border">
+                  <td class="py-1 pr-2 text-content">{{ warehouseLabel(b.warehouse_id) }}</td>
+                  <td class="py-1 pr-2 text-right tabular-nums">{{ b.quantity_on_hand | number: '1.0-4' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <p class="text-sm text-muted">No stock on hand.</p>
+        }
+      </div>
+
+      <!-- Movements -->
+      <div class="card p-4">
+        <h2 class="mb-3 text-sm font-semibold text-content">Movements</h2>
+        @if (entries().length) {
+          <div class="overflow-x-auto">
+            <table class="w-full min-w-[48rem] text-sm">
+              <thead>
+                <tr class="text-left text-muted">
+                  <th class="py-1 pr-2">Date</th>
+                  <th class="py-1 pr-2">Entry</th>
+                  <th class="py-1 pr-2">Type</th>
+                  <th class="py-1 pr-2">Warehouse</th>
+                  <th class="py-1 pr-2 text-right">Qty</th>
+                  <th class="py-1 pr-2">Unit</th>
+                  <th class="py-1 pr-2 text-right">Unit cost</th>
+                  <th class="py-1 pr-2 text-right">Total cost</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of entries(); track e.id) {
+                  <tr class="border-t border-border">
+                    <td class="py-1 pr-2">{{ e.movement_date | date: 'mediumDate' }}</td>
+                    <td class="py-1 pr-2 text-muted">{{ e.entry_number }}</td>
+                    <td class="py-1 pr-2">{{ e.movement_type }}</td>
+                    <td class="py-1 pr-2">{{ warehouseLabel(e.warehouse_id) }}</td>
+                    <td class="py-1 pr-2 text-right tabular-nums"
+                      [class.text-danger-600]="e.quantity < 0" [class.text-emerald-600]="e.quantity > 0">
+                      {{ e.quantity | number: '1.0-4' }}
+                    </td>
+                    <td class="py-1 pr-2">{{ unitCode(e.unit_of_measure_id) }}</td>
+                    <td class="py-1 pr-2 text-right tabular-nums">{{ e.unit_cost != null ? (e.unit_cost | number: '1.2-4') : '—' }}</td>
+                    <td class="py-1 pr-2 text-right tabular-nums">{{ e.total_cost != null ? (e.total_cost | number: '1.2-2') : '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="text-sm text-muted">No movements recorded for this item.</p>
+        }
+      </div>
+    </div>
+  }
+}

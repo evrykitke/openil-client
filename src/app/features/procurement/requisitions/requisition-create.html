@@ -1,0 +1,113 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">New requisition</h1>
+  <p class="text-sm text-muted">Capture what you need. Saved as a draft you can review and submit for approval.</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="card p-4">
+    @if (shownError()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ shownError() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Currency</label>
+          <p-select formControlName="currency_code" [options]="currencyOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" appendTo="body" styleClass="w-full" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Priority</label>
+          <p-select formControlName="priority" [options]="priorities" optionLabel="label"
+            optionValue="value" appendTo="body" styleClass="w-full" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Required by</label>
+          <p-datepicker formControlName="required_date" dateFormat="yy-mm-dd" [showIcon]="true"
+            styleClass="w-full" appendTo="body" />
+        </div>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Justification</label>
+        <input type="text" formControlName="justification" class="input" placeholder="Why is this needed?" />
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[56rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">Item</th>
+              <th class="py-1 pr-2">Description</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Qty</th>
+              <th class="py-1 pr-2 text-right">Est. price</th>
+              <th class="py-1 pr-2">Suggested supplier</th>
+              <th class="py-1 pr-2 text-right">Line total</th>
+              <th class="py-1"></th>
+            </tr>
+          </thead>
+          <tbody formArrayName="lines">
+            @for (g of lines.controls; track $index; let i = $index) {
+              <tr [formGroupName]="i" class="border-t border-border align-top">
+                <td class="py-1 pr-2">
+                  <p-select formControlName="item_id" [options]="itemOptions()" optionLabel="label"
+                    optionValue="value" [filter]="true" appendTo="body" styleClass="w-full min-w-[12rem]"
+                    (onChange)="onItemChange(g)" />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="text" formControlName="description" class="input min-w-[10rem]" />
+                </td>
+                <td class="py-1 pr-2">
+                  <p-select formControlName="unit_of_measure_id" [options]="unitOptions()"
+                    optionLabel="label" optionValue="value" [filter]="true" appendTo="body"
+                    styleClass="w-28" />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="number" step="0.01" formControlName="quantity" class="input w-24 text-right" />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="number" step="0.01" formControlName="estimated_unit_price"
+                    class="input w-28 text-right" />
+                </td>
+                <td class="py-1 pr-2">
+                  <p-select formControlName="suggested_supplier_id" [options]="supplierOptions()"
+                    optionLabel="label" optionValue="value" [filter]="true" appendTo="body"
+                    styleClass="w-full min-w-[10rem]" />
+                </td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ lineTotal(g) | number: '1.2-2' }}</td>
+                <td class="py-1">
+                  <button type="button" class="btn-secondary btn-sm" (click)="removeLine(i)"
+                    [disabled]="lines.length <= 1">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t border-border font-medium">
+              <td class="py-2" colspan="6">Estimated total</td>
+              <td class="py-2 text-right tabular-nums">{{ total() | number: '1.2-2' }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div>
+        <button type="button" class="btn-secondary btn-sm" (click)="addLine()">+ Add line</button>
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-border pt-3">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> }
+          Create draft
+        </button>
+        <a routerLink="/procurement/requisitions" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

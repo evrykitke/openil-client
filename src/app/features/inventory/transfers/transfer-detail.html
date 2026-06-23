@@ -1,0 +1,93 @@
+<div class="mb-4 flex items-center gap-2">
+  <a routerLink="/inventory/stock-transfers" class="btn-secondary btn-sm">← Stock transfers</a>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (tr(); as tr) {
+  <div class="space-y-4">
+    <div class="card p-4">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-content">{{ tr.transfer_number }}</h1>
+          <p class="text-sm text-muted">
+            {{ warehouseLabel(tr.source_warehouse_id) }} → {{ warehouseLabel(tr.destination_warehouse_id) }}
+          </p>
+        </div>
+        <span class="text-sm font-medium" [class]="statusClass(tr.status)">{{ tr.status }}</span>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted">Transfer date</dt><dd class="text-content">{{ tr.transfer_date | date: 'mediumDate' }}</dd></div>
+        <div><dt class="text-muted">Shipped</dt><dd class="text-content">{{ tr.shipped_at ? (tr.shipped_at | date: 'short') : '—' }}</dd></div>
+        <div><dt class="text-muted">Received</dt><dd class="text-content">{{ tr.received_at ? (tr.received_at | date: 'short') : '—' }}</dd></div>
+        <div><dt class="text-muted">Lines</dt><dd class="text-content">{{ tr.lines.length }}</dd></div>
+      </dl>
+      @if (tr.notes) {
+        <p class="mt-3 text-sm text-content"><span class="text-muted">Notes:</span> {{ tr.notes }}</p>
+      }
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-3 text-sm font-semibold text-content">Lines</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[36rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">#</th>
+              <th class="py-1 pr-2">Item</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Quantity</th>
+              <th class="py-1 pr-2">Batch</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of tr.lines; track l.id) {
+              <tr class="border-t border-border">
+                <td class="py-1 pr-2">{{ l.line_number }}</td>
+                <td class="py-1 pr-2 text-content">{{ itemLabel(l.item_id) }}</td>
+                <td class="py-1 pr-2">{{ unitCode(l.unit_of_measure_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2 text-muted">{{ l.batch_number || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-1 text-sm font-semibold text-content">Workflow</h2>
+      @if (error()) {
+        <div class="my-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+          {{ error() }}
+        </div>
+      }
+      @if (showShip() || showReceive() || showCancel()) {
+        <div class="flex flex-wrap items-center gap-2">
+          @if (showShip()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="confirmShip()">
+              @if (acting()) { <app-spinner [size]="15" /> } Ship
+            </button>
+          }
+          @if (showReceive()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="confirmReceive()">
+              @if (acting()) { <app-spinner [size]="15" /> } Receive
+            </button>
+          }
+          @if (showCancel()) {
+            <button type="button" class="btn-secondary text-danger-600" [disabled]="acting()" (click)="confirmCancel()">Cancel</button>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-muted">No actions available for this transfer in its current state.</p>
+      }
+    </div>
+  </div>
+}
+
+<p-confirmDialog />

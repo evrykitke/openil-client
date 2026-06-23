@@ -1,0 +1,140 @@
+<div class="mb-4 flex items-center gap-2">
+  <a routerLink="/inventory/boms" class="btn-secondary btn-sm">← Bills of materials</a>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (bom(); as bom) {
+  <div class="space-y-4">
+    <div class="card p-4">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-content">{{ bom.bom_code }} <span class="text-sm text-muted">v{{ bom.version }}</span></h1>
+          <p class="text-sm text-muted">{{ itemLabel(bom.finished_good_item_id) }}</p>
+        </div>
+        <span class="text-sm font-medium" [class]="bom.is_active ? 'text-emerald-600' : 'text-muted'">
+          {{ bom.is_active ? 'Active' : 'Inactive' }}{{ bom.is_default ? ' · default' : '' }}
+        </span>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted">Output</dt><dd class="text-content">{{ bom.quantity | number: '1.0-4' }} {{ unitCode(bom.unit_of_measure_id) }}</dd></div>
+        <div><dt class="text-muted">Effective</dt><dd class="text-content">{{ bom.effective_date ? (bom.effective_date | date: 'mediumDate') : '—' }}</dd></div>
+        <div><dt class="text-muted">Expiry</dt><dd class="text-content">{{ bom.expiry_date ? (bom.expiry_date | date: 'mediumDate') : '—' }}</dd></div>
+        <div><dt class="text-muted">Components</dt><dd class="text-content">{{ bom.lines.length }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-3 text-sm font-semibold text-content">Components</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[40rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">Seq</th>
+              <th class="py-1 pr-2">Component</th>
+              <th class="py-1 pr-2 text-right">Qty required</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Scrap %</th>
+              <th class="py-1 pr-2 text-center">Critical</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of bom.lines; track l.id) {
+              <tr class="border-t border-border">
+                <td class="py-1 pr-2">{{ l.operation_sequence }}</td>
+                <td class="py-1 pr-2 text-content">{{ itemLabel(l.component_item_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.quantity_required | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2">{{ unitCode(l.unit_of_measure_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.scrap_factor | number: '1.0-2' }}</td>
+                <td class="py-1 pr-2 text-center">{{ l.is_critical ? '✓' : '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-1 text-sm font-semibold text-content">Actions</h2>
+      @if (error()) {
+        <div class="my-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+          {{ error() }}
+        </div>
+      }
+      <div class="flex flex-wrap items-center gap-2">
+        @if (canManage && !bom.is_active) {
+          <button type="button" class="btn-primary" [disabled]="acting()" (click)="activate()">
+            @if (acting()) { <app-spinner [size]="15" /> } Activate
+          </button>
+        }
+        @if (canManage && bom.is_active) {
+          <button type="button" class="btn-secondary" [disabled]="acting()" (click)="deactivate()">Deactivate</button>
+        }
+        <button type="button" class="btn-secondary" [disabled]="acting()" (click)="computeRollUp()">Roll up cost</button>
+        <button type="button" class="btn-secondary" [disabled]="acting()" (click)="computeExplosion()">Explode</button>
+      </div>
+
+      @if (rollUp(); as r) {
+        <div class="mt-4 rounded-md border border-border p-3">
+          <div class="mb-2 flex items-center justify-between text-sm">
+            <h3 class="font-medium text-content">Cost roll-up</h3>
+            <span class="text-muted">Unit cost: <span class="font-medium text-content tabular-nums">{{ r.unit_cost | number: '1.2-4' }}</span></span>
+          </div>
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-muted">
+                <th class="py-1 pr-2">Component</th>
+                <th class="py-1 pr-2 text-right">Qty</th>
+                <th class="py-1 pr-2 text-right">Unit cost</th>
+                <th class="py-1 pr-2 text-right">Extended</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of r.components; track c.component_item_id) {
+                <tr class="border-t border-border">
+                  <td class="py-1 pr-2 text-content">{{ itemLabel(c.component_item_id) }}</td>
+                  <td class="py-1 pr-2 text-right tabular-nums">{{ c.total_quantity | number: '1.0-4' }}</td>
+                  <td class="py-1 pr-2 text-right tabular-nums">{{ c.unit_cost | number: '1.2-4' }}</td>
+                  <td class="py-1 pr-2 text-right tabular-nums">{{ c.extended_cost | number: '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr class="border-t border-border font-medium">
+                <td class="py-1 pr-2" colspan="3">Batch cost ({{ r.batch_quantity | number: '1.0-4' }})</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ r.batch_cost | number: '1.2-2' }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+
+      @if (explosion(); as ex) {
+        <div class="mt-4 rounded-md border border-border p-3">
+          <h3 class="mb-2 text-sm font-medium text-content">Component demand</h3>
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-muted">
+                <th class="py-1 pr-2">Component</th>
+                <th class="py-1 pr-2 text-right">Total quantity</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of ex; track c.component_item_id) {
+                <tr class="border-t border-border">
+                  <td class="py-1 pr-2 text-content">{{ itemLabel(c.component_item_id) }}</td>
+                  <td class="py-1 pr-2 text-right tabular-nums">{{ c.total_quantity | number: '1.0-4' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+}

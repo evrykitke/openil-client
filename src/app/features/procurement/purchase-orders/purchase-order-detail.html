@@ -1,0 +1,118 @@
+<div class="mb-4 flex items-center gap-2">
+  <a routerLink="/procurement/purchase-orders" class="btn-secondary btn-sm">← Purchase orders</a>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (po(); as po) {
+  <div class="space-y-4">
+    <div class="card p-4">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-content">{{ po.po_number }}</h1>
+          <p class="text-sm text-muted">{{ supplierLabel(po.supplier_id) }}</p>
+        </div>
+        <span class="text-sm font-medium" [class]="statusClass(po.status)">{{ po.status }}</span>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted">Order date</dt><dd class="text-content">{{ po.order_date | date: 'mediumDate' }}</dd></div>
+        <div><dt class="text-muted">Required by</dt><dd class="text-content">{{ po.required_date ? (po.required_date | date: 'mediumDate') : '—' }}</dd></div>
+        <div><dt class="text-muted">Total</dt><dd class="text-content">{{ po.total_amount | number: '1.2-2' }} {{ po.currency_code }}</dd></div>
+        <div><dt class="text-muted">Sent</dt><dd class="text-content">{{ po.sent_to_supplier_at ? (po.sent_to_supplier_at | date: 'short') : '—' }}</dd></div>
+      </dl>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-3 text-sm font-semibold text-content">Lines</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[44rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">#</th>
+              <th class="py-1 pr-2">Description</th>
+              <th class="py-1 pr-2 text-right">Qty</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Unit price</th>
+              <th class="py-1 pr-2 text-right">Received</th>
+              <th class="py-1 pr-2 text-right">Line total</th>
+              <th class="py-1 pr-2">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of po.lines; track l.id) {
+              <tr class="border-t border-border">
+                <td class="py-1 pr-2">{{ l.line_number }}</td>
+                <td class="py-1 pr-2 text-content">{{ l.description }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2">{{ unitCode(l.unit_of_measure_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.unit_price | number: '1.2-2' }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.received_quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.line_total | number: '1.2-2' }}</td>
+                <td class="py-1 pr-2 text-muted">{{ l.status }}</td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t border-border text-sm">
+              <td class="py-1" colspan="6"></td>
+              <td class="py-1 pr-2 text-right text-muted">Subtotal</td>
+              <td class="py-1 text-right tabular-nums">{{ po.subtotal | number: '1.2-2' }}</td>
+            </tr>
+            <tr class="text-sm">
+              <td colspan="6"></td>
+              <td class="py-1 pr-2 text-right text-muted">Tax</td>
+              <td class="py-1 text-right tabular-nums">{{ po.tax_amount | number: '1.2-2' }}</td>
+            </tr>
+            <tr class="font-medium">
+              <td colspan="6"></td>
+              <td class="py-1 pr-2 text-right">Total</td>
+              <td class="py-1 text-right tabular-nums">{{ po.total_amount | number: '1.2-2' }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-1 text-sm font-semibold text-content">Workflow</h2>
+      @if (error()) {
+        <div class="my-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+          {{ error() }}
+        </div>
+      }
+      @if (showApprove() || showSend() || showClose() || showCancel() || showReceive()) {
+        <div class="flex flex-wrap items-center gap-2">
+          @if (showApprove()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="approve()">
+              @if (acting()) { <app-spinner [size]="15" /> } Approve
+            </button>
+          }
+          @if (showSend()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="send()">
+              @if (acting()) { <app-spinner [size]="15" /> } Send to supplier
+            </button>
+          }
+          @if (showReceive()) {
+            <a class="btn-secondary" [routerLink]="['/procurement/goods-receipts/new']"
+              [queryParams]="{ poId: po.id }">Receive goods</a>
+          }
+          @if (showClose()) {
+            <button type="button" class="btn-secondary" [disabled]="acting()" (click)="confirmClose()">Close</button>
+          }
+          @if (showCancel()) {
+            <button type="button" class="btn-secondary text-danger-600" [disabled]="acting()" (click)="confirmCancel()">Cancel</button>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-muted">No actions available for this purchase order in its current state.</p>
+      }
+    </div>
+  </div>
+}
+
+<p-confirmDialog />

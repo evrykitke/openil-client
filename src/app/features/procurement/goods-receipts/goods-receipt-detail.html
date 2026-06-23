@@ -1,0 +1,97 @@
+<div class="mb-4 flex items-center gap-2">
+  <a routerLink="/procurement/goods-receipts" class="btn-secondary btn-sm">← Goods receipts</a>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (grn(); as grn) {
+  <div class="space-y-4">
+    <div class="card p-4">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-content">{{ grn.grn_number }}</h1>
+          <p class="text-sm text-muted">Receipt {{ grn.receipt_date | date: 'mediumDate' }}</p>
+        </div>
+        <span class="text-sm font-medium" [class]="statusClass(grn.status)">{{ grn.status }}</span>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div><dt class="text-muted">Delivery note</dt><dd class="text-content">{{ grn.supplier_delivery_note || '—' }}</dd></div>
+        <div><dt class="text-muted">Inspection</dt><dd class="text-content">{{ grn.inspection_result || '—' }}</dd></div>
+        <div><dt class="text-muted">Posted</dt><dd class="text-content">{{ grn.posted_at ? (grn.posted_at | date: 'short') : '—' }}</dd></div>
+        <div><dt class="text-muted">Lines</dt><dd class="text-content">{{ grn.lines.length }}</dd></div>
+      </dl>
+      @if (grn.notes) {
+        <p class="mt-3 text-sm text-content"><span class="text-muted">Notes:</span> {{ grn.notes }}</p>
+      }
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-3 text-sm font-semibold text-content">Lines</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[44rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">#</th>
+              <th class="py-1 pr-2">Item</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Received</th>
+              <th class="py-1 pr-2 text-right">Accepted</th>
+              <th class="py-1 pr-2 text-right">Rejected</th>
+              <th class="py-1 pr-2 text-right">Unit cost</th>
+              <th class="py-1 pr-2">Batch</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (l of grn.lines; track l.id) {
+              <tr class="border-t border-border">
+                <td class="py-1 pr-2">{{ l.line_number }}</td>
+                <td class="py-1 pr-2 text-content">{{ itemLabel(l.item_id) }}</td>
+                <td class="py-1 pr-2">{{ unitCode(l.unit_of_measure_id) }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.received_quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.accepted_quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.rejected_quantity | number: '1.0-4' }}</td>
+                <td class="py-1 pr-2 text-right tabular-nums">{{ l.unit_cost != null ? (l.unit_cost | number: '1.2-4') : '—' }}</td>
+                <td class="py-1 pr-2 text-muted">{{ l.batch_number || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-4">
+      <h2 class="mb-1 text-sm font-semibold text-content">Workflow</h2>
+      @if (error()) {
+        <div class="my-2 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+          {{ error() }}
+        </div>
+      }
+      @if (showApprove() || showPost() || showCancel()) {
+        <div class="flex flex-wrap items-center gap-2">
+          @if (showApprove()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="approve()">
+              @if (acting()) { <app-spinner [size]="15" /> } Approve
+            </button>
+          }
+          @if (showPost()) {
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="confirmPost()">
+              @if (acting()) { <app-spinner [size]="15" /> } Post to stock
+            </button>
+          }
+          @if (showCancel()) {
+            <button type="button" class="btn-secondary text-danger-600" [disabled]="acting()" (click)="confirmCancel()">Cancel</button>
+          }
+        </div>
+      } @else {
+        <p class="text-sm text-muted">No actions available for this goods receipt in its current state.</p>
+      }
+    </div>
+  </div>
+}
+
+<p-confirmDialog />

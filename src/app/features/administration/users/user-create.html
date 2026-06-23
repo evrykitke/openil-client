@@ -1,0 +1,63 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">New user</h1>
+  <p class="text-sm text-muted">Create a user in your workspace.</p>
+</div>
+
+<div class="card max-w-xl p-4">
+  @if (error()) {
+    <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+      {{ error() }}
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
+    <div class="grid grid-cols-2 gap-3">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">First name</label>
+        <input type="text" formControlName="first_name" class="input" />
+        @if (form.controls.first_name.touched && form.controls.first_name.invalid) {
+          <p class="mt-1 text-sm text-danger-600">Required.</p>
+        }
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Last name</label>
+        <input type="text" formControlName="last_name" class="input" />
+        @if (form.controls.last_name.touched && form.controls.last_name.invalid) {
+          <p class="mt-1 text-sm text-danger-600">Required.</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">Username</label>
+      <input type="text" formControlName="username" class="input" autocomplete="off" />
+      @if (form.controls.username.touched && form.controls.username.invalid) {
+        <p class="mt-1 text-sm text-danger-600">Required.</p>
+      }
+    </div>
+
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">Email</label>
+      <input type="email" formControlName="email" class="input" autocomplete="off" />
+      @if (form.controls.email.touched && form.controls.email.invalid) {
+        <p class="mt-1 text-sm text-danger-600">Enter a valid email.</p>
+      }
+    </div>
+
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">Temporary password</label>
+      <input type="password" formControlName="password" class="input" autocomplete="new-password" />
+      @if (form.controls.password.touched && form.controls.password.invalid) {
+        <p class="mt-1 text-sm text-danger-600">At least 8 characters.</p>
+      }
+    </div>
+
+    <div class="flex items-center gap-2 pt-1">
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        @if (saving()) { <app-spinner [size]="15" /> }
+        {{ saving() ? 'Creating…' : 'Create user' }}
+      </button>
+      <a routerLink="/admin/users" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>

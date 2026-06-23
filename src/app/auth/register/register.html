@@ -1,0 +1,79 @@
+<div class="mb-5">
+  <h1 class="text-xl font-semibold text-content">Create your company</h1>
+  <p class="mt-1 text-sm text-muted">Set up your workspace and admin account.</p>
+</div>
+
+@if (error()) {
+  <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+    {{ error() }}
+  </div>
+}
+
+<form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
+  <div>
+    <label class="mb-1 block text-sm font-medium text-content">Company name</label>
+    <input type="text" formControlName="company_name" class="input" placeholder="Acme Inc." />
+    @if (form.controls.company_name.touched && form.controls.company_name.invalid) {
+      <p class="mt-1 text-sm text-danger-600">Company name is required.</p>
+    }
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">Currency</label>
+      <select formControlName="currency_code" class="input">
+        @for (c of currencies; track c) {
+          <option [value]="c">{{ c }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">
+        Country <span class="font-normal text-subtle">(optional)</span>
+      </label>
+      <input type="text" formControlName="country" class="input" placeholder="Kenya" />
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 gap-3">
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">First name</label>
+      <input type="text" formControlName="admin_first_name" class="input" />
+      @if (form.controls.admin_first_name.touched && form.controls.admin_first_name.invalid) {
+        <p class="mt-1 text-sm text-danger-600">Required.</p>
+      }
+    </div>
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">Last name</label>
+      <input type="text" formControlName="admin_last_name" class="input" />
+      @if (form.controls.admin_last_name.touched && form.controls.admin_last_name.invalid) {
+        <p class="mt-1 text-sm text-danger-600">Required.</p>
+      }
+    </div>
+  </div>
+
+  <div>
+    <label class="mb-1 block text-sm font-medium text-content">Work email</label>
+    <input type="email" formControlName="admin_email" class="input" placeholder="you@company.com" autocomplete="email" />
+    @if (form.controls.admin_email.touched && form.controls.admin_email.invalid) {
+      <p class="mt-1 text-sm text-danger-600">Enter a valid email.</p>
+    }
+  </div>
+
+  <div>
+    <label class="mb-1 block text-sm font-medium text-content">Password</label>
+    <input type="password" formControlName="admin_password" class="input" placeholder="At least 8 characters" autocomplete="new-password" />
+    @if (form.controls.admin_password.touched && form.controls.admin_password.invalid) {
+      <p class="mt-1 text-sm text-danger-600">Use at least 8 characters.</p>
+    }
+  </div>
+
+  <button type="submit" class="btn-primary w-full" [disabled]="loading()">
+    {{ loading() ? 'Creating…' : 'Create company' }}
+  </button>
+</form>
+
+<p class="mt-5 text-center text-sm text-muted">
+  Already have an account?
+  <a routerLink="/login" class="font-medium text-primary-600 hover:underline">Sign in</a>
+</p>

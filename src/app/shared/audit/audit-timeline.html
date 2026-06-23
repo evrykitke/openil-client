@@ -1,0 +1,91 @@
+@if (entries().length === 0) {
+  <div class="px-4 py-10 text-center text-sm text-subtle">No history yet.</div>
+} @else {
+  <p-timeline [value]="entries()" align="left" styleClass="customized-timeline">
+    <ng-template #marker let-entry>
+      <span
+        class="flex h-7 w-7 items-center justify-center rounded-full text-white shadow-sm"
+        [class]="markerClass(entry.log.action)"
+      >
+        <i [class]="iconClass(entry.log.action)" style="font-size: 0.75rem"></i>
+      </span>
+    </ng-template>
+
+    <ng-template #content let-entry>
+      <div class="mb-4 ml-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span
+            class="inline-flex items-center rounded px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide"
+            [class]="actionClass(entry.log.action)"
+          >
+            {{ entry.log.action }}
+          </span>
+          <span class="text-sm font-medium text-content">{{ entry.log.summary }}</span>
+        </div>
+
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+          <span>{{ entry.log.occurred_at | date: 'medium' }}</span>
+          @if (entry.log.actor_email) {
+            <span><i class="pi pi-user" style="font-size: 0.65rem"></i> {{ entry.log.actor_email }}</span>
+          }
+          @if (entry.log.ip_address) {
+            <span><i class="pi pi-globe" style="font-size: 0.65rem"></i> {{ entry.log.ip_address }}</span>
+          }
+          @if (!hideLinks() && entry.log.link) {
+            <a [routerLink]="entry.log.link" class="text-primary-600 hover:underline dark:text-primary-400">
+              Open
+            </a>
+          }
+          @if (entry.hasSnapshot) {
+            <button type="button" class="text-primary-600 hover:underline dark:text-primary-400"
+                    (click)="toggle(entry.log.id)">
+              {{ isExpanded(entry.log.id) ? 'Hide changes' : 'View changes' }}
+            </button>
+          }
+        </div>
+
+        @if (isExpanded(entry.log.id)) {
+          <div class="mt-2 rounded-md border border-line bg-surface-muted/40 p-3">
+            @if (entry.diff.length) {
+              <table class="w-full text-xs">
+                <thead>
+                  <tr class="text-left text-subtle">
+                    <th class="pb-1 pr-3 font-medium">Field</th>
+                    <th class="pb-1 pr-3 font-medium">Before</th>
+                    <th class="pb-1 font-medium">After</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (d of entry.diff; track d.field) {
+                    <tr class="border-t border-line/60 align-top">
+                      <td class="py-1 pr-3 font-medium text-content">{{ d.field }}</td>
+                      <td class="py-1 pr-3 text-danger-600 dark:text-danger-400">{{ formatValue(d.from) }}</td>
+                      <td class="py-1 text-success-700 dark:text-success-400">{{ formatValue(d.to) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <p class="text-xs text-subtle">No field-level changes recorded.</p>
+            }
+
+            <div class="mt-3 grid gap-3 md:grid-cols-2">
+              @if (entry.log.state_before != null) {
+                <div>
+                  <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-subtle">Before</p>
+                  <pre class="max-h-[32rem] overflow-auto rounded bg-surface px-2 py-1.5 text-[11px] leading-relaxed text-muted">{{ prettyJson(entry.log.state_before) }}</pre>
+                </div>
+              }
+              @if (entry.log.state_after != null) {
+                <div>
+                  <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-subtle">After</p>
+                  <pre class="max-h-[32rem] overflow-auto rounded bg-surface px-2 py-1.5 text-[11px] leading-relaxed text-muted">{{ prettyJson(entry.log.state_after) }}</pre>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </ng-template>
+  </p-timeline>
+}

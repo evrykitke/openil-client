@@ -1,3 +1,1027 @@
-/* You can add global styles to this file, and also import other style files */
+/* ============================================================================
+   open_il — global styles & design system
+   Tailwind v4 (CSS-first config). Tone: ERPNext / Frappe — neutral cool-gray
+   surfaces, blue accent, compact density, subtle 1px borders, minimal shadows.
+   ----------------------------------------------------------------------------
+   Dark mode is wired but disabled by default: semantic surface tokens live in
+   :root and are overridden under `.dark`. Flip by adding `class="dark"` to
+   <html>. No component rewrite needed.
+   ========================================================================== */
 
 @import 'tailwindcss';
+@import 'primeicons/primeicons.css';
+
+/* CSS layer order: PrimeNG (Aura) sits before Tailwind components/utilities so
+   Tailwind classes can override PrimeNG styling where needed. */
+@layer theme, base, primeng, components, utilities;
+
+/* Enable class-based dark mode: `dark:` variants activate under .dark */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Design tokens — generate utilities (bg-primary-600, text-gray-700, …)
+   --------------------------------------------------------------------------- */
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+
+  /* Compact type scale — ERPNext desk uses ~13px base */
+  --text-xs: 0.6875rem;   /* 11px */
+  --text-sm: 0.75rem;     /* 12px */
+  --text-base: 0.8125rem; /* 13px */
+  --text-md: 0.875rem;    /* 14px */
+  --text-lg: 1rem;        /* 16px */
+  --text-xl: 1.125rem;    /* 18px */
+  --text-2xl: 1.375rem;   /* 22px */
+
+  /* Tighter default radii */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+
+  /* Neutral cool-gray (Frappe-like) — primary surface/text scale */
+  --color-gray-50:  #f8fafc;
+  --color-gray-100: #f1f4f7;
+  --color-gray-200: #e5e9ee;
+  --color-gray-300: #cfd6de;
+  --color-gray-400: #9ba5b1;
+  --color-gray-500: #6c7884;
+  --color-gray-600: #4c565f;
+  --color-gray-700: #3a424a;
+  --color-gray-800: #252b31;
+  --color-gray-900: #161a1e;
+
+  /* Primary — ERPNext blue accent */
+  --color-primary-50:  #edf5ff;
+  --color-primary-100: #d7e9ff;
+  --color-primary-200: #b4d6ff;
+  --color-primary-300: #84bcff;
+  --color-primary-400: #4f9bfb;
+  --color-primary-500: #2490ef;
+  --color-primary-600: #1577d6;
+  --color-primary-700: #115fae;
+  --color-primary-800: #134e8a;
+  --color-primary-900: #143f6e;
+
+  /* Secondary — slate/indigo for secondary actions & accents */
+  --color-secondary-50:  #eef1f6;
+  --color-secondary-100: #d9dfeb;
+  --color-secondary-400: #7b88a8;
+  --color-secondary-500: #5c6b8a;
+  --color-secondary-600: #47546e;
+  --color-secondary-700: #384258;
+
+  /* Success — green */
+  --color-success-50:  #e9f9f0;
+  --color-success-100: #c9f0db;
+  --color-success-500: #1f9d65;
+  --color-success-600: #167e51;
+  --color-success-700: #11643f;
+
+  /* Warning — amber */
+  --color-warning-50:  #fff8eb;
+  --color-warning-100: #ffedc7;
+  --color-warning-500: #e6a117;
+  --color-warning-600: #c9850e;
+  --color-warning-700: #a4670c;
+
+  /* Danger — red */
+  --color-danger-50:  #fdecec;
+  --color-danger-100: #fbd0d0;
+  --color-danger-500: #e24c4c;
+  --color-danger-600: #cf3434;
+  --color-danger-700: #ad2727;
+
+  /* Info — sky */
+  --color-info-50:  #ecf7ff;
+  --color-info-100: #cfecff;
+  --color-info-500: #1aa1e6;
+  --color-info-600: #0b85c4;
+  --color-info-700: #0a6c9e;
+}
+
+/* ---------------------------------------------------------------------------
+   Semantic surface tokens — runtime-swappable (light here, .dark overrides).
+   @theme inline emits these as var() refs so .dark can re-point them.
+   Utilities produced: bg-app, bg-surface, bg-surface-muted, border-line,
+   text-content, text-muted, text-subtle, etc.
+   --------------------------------------------------------------------------- */
+:root {
+  --app:            #f4f5f7; /* app chrome background */
+  --surface:        #ffffff; /* cards, panels, tables */
+  --surface-muted:  #f8fafc; /* table header, hover rows */
+  --surface-inset:  #f1f4f7; /* wells, inputs */
+  --sidebar:        #ffffff; /* sidebar background */
+  --line:           #e5e9ee; /* default borders / dividers */
+  --line-strong:    #cfd6de;
+  --content:        #1d2127; /* primary text */
+  --content-muted:  #6c7884; /* secondary text */
+  --content-subtle: #9ba5b1; /* tertiary / placeholder */
+
+  /* Feel knobs — overridden per palette so themes look genuinely different */
+  --font-display: var(--font-sans);           /* headings / brand */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.07);
+  --shadow-pop:  0 4px 12px rgb(16 24 40 / 0.1), 0 2px 4px rgb(16 24 40 / 0.06);
+  --topbar-bg:   color-mix(in srgb, var(--surface) 80%, transparent);
+}
+
+/* Corporate (the :root default) also exposed as an explicit class so it can be
+   previewed or forced on a subtree. Declared BEFORE .dark so dark mode still
+   wins on the root element. */
+.theme-corporate {
+  --color-primary-50:  #edf5ff;
+  --color-primary-100: #d7e9ff;
+  --color-primary-200: #b4d6ff;
+  --color-primary-300: #84bcff;
+  --color-primary-400: #4f9bfb;
+  --color-primary-500: #2490ef;
+  --color-primary-600: #1577d6;
+  --color-primary-700: #115fae;
+  --color-primary-800: #134e8a;
+  --color-primary-900: #143f6e;
+
+  --app:            #f4f5f7;
+  --surface:        #ffffff;
+  --surface-muted:  #f8fafc;
+  --surface-inset:  #f1f4f7;
+  --sidebar:        #ffffff;
+  --line:           #e5e9ee;
+  --line-strong:    #cfd6de;
+  --content:        #1d2127;
+  --content-muted:  #6c7884;
+  --content-subtle: #9ba5b1;
+}
+
+.dark {
+  --app:            #0e1116;
+  --surface:        #161a20;
+  --surface-muted:  #1b2027;
+  --surface-inset:  #1f262e;
+  --sidebar:        #12151b;
+  --line:           #262d36;
+  --line-strong:    #333c47;
+  --content:        #e7ebf0;
+  --content-muted:  #9aa5b1;
+  --content-subtle: #6c7884;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.4);
+  --shadow-pop:  0 6px 16px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+
+/* ===========================================================================
+   PALETTES — each re-points design tokens for a distinct look & feel.
+   Applied as `theme-<id>` on <html> by ThemeService; combine with `.dark`.
+   Professional (Material) is the DEFAULT — its block is below.
+   Corporate uses the :root / .dark base above.
+   ========================================================================= */
+
+/* --- Professional: Material Design / Google — the default theme.
+       Roboto/Google Sans, Google blue (#1a73e8), Material elevation, flat
+       (no surface texture) for a crisp product feel. ----------------------- */
+.theme-professional {
+  --color-primary-50:  #e8f0fe;
+  --color-primary-100: #d2e3fc;
+  --color-primary-200: #aecbfa;
+  --color-primary-300: #8ab4f8;
+  --color-primary-400: #669df6;
+  --color-primary-500: #4285f4;  /* Google blue 500 */
+  --color-primary-600: #1a73e8;  /* Google blue 600 — primary action */
+  --color-primary-700: #1967d2;
+  --color-primary-800: #185abc;
+  --color-primary-900: #174ea6;
+
+  --app:            #f6f8fc;  /* Google app canvas */
+  --surface:        #ffffff;
+  --surface-muted:  #f1f3f4;  /* grey 100 */
+  --surface-inset:  #e8eaed;  /* grey 200 */
+  --sidebar:        #ffffff;
+  --line:           #dadce0;  /* Google divider */
+  --line-strong:    #bdc1c6;
+  --content:        #202124;  /* grey 900 */
+  --content-muted:  #5f6368;  /* grey 700 */
+  --content-subtle: #80868b;  /* grey 600 */
+
+  --radius-sm: 0.25rem;   /* 4px */
+  --radius-md: 0.5rem;    /* 8px — inputs */
+  --radius-lg: 0.75rem;   /* 12px — cards */
+  --radius-xl: 1rem;      /* 16px */
+  --font-sans: 'Google Sans Text', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Google Sans', 'Product Sans', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  /* Material elevation, tinted with Google's #3c4043 (dp1 resting / dp8 raised) */
+  --shadow-card: 0 1px 2px 0 rgb(60 64 67 / 0.30), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+  --shadow-pop:  0 1px 3px 0 rgb(60 64 67 / 0.30), 0 4px 8px 3px rgb(60 64 67 / 0.15);
+  --topbar-bg: var(--surface); /* solid Material app bar (not glassy) */
+}
+.theme-professional.dark {
+  --app:            #202124;  /* Material dark background */
+  --surface:        #2a2b2f;  /* elevated surface */
+  --surface-muted:  #303134;
+  --surface-inset:  #3c4043;
+  --sidebar:        #202124;
+  --line:           #3c4043;
+  --line-strong:    #5f6368;
+  --content:        #e8eaed;
+  --content-muted:  #9aa0a6;
+  --content-subtle: #80868b;
+  --topbar-bg:      var(--surface);
+  --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.60), 0 1px 3px 1px rgb(0 0 0 / 0.45);
+  --shadow-pop:  0 1px 3px 0 rgb(0 0 0 / 0.60), 0 4px 8px 3px rgb(0 0 0 / 0.50);
+}
+
+/* --- Techy: cyan accent, cool surfaces, sharp corners, near-black dark --- */
+.theme-techy {
+  --color-primary-50:  #ecfeff;
+  --color-primary-100: #cffafe;
+  --color-primary-200: #a5f3fc;
+  --color-primary-300: #67e8f9;
+  --color-primary-400: #22d3ee;
+  --color-primary-500: #06b6d4;
+  --color-primary-600: #0891b2;
+  --color-primary-700: #0e7490;
+  --color-primary-800: #155e75;
+  --color-primary-900: #164e63;
+
+  --app:            #eef2f6;
+  --surface:        #ffffff;
+  --surface-muted:  #f0f4f8;
+  --surface-inset:  #e7edf3;
+  --sidebar:        #ffffff;
+  --line:           #dbe3ec;
+  --line-strong:    #c2cedb;
+  --content:        #0f1b2d;
+  --content-muted:  #5b6b7e;
+  --content-subtle: #93a1b3;
+
+  --radius-sm: 0.125rem;
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.375rem;
+  --font-display: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --shadow-card: 0 0 0 1px rgb(6 182 212 / 0.06), 0 2px 6px rgb(15 27 45 / 0.06);
+  --shadow-pop:  0 0 0 1px rgb(6 182 212 / 0.12), 0 8px 24px rgb(15 27 45 / 0.14);
+}
+.theme-techy.dark {
+  --app:            #06080d;
+  --surface:        #0c1018;
+  --surface-muted:  #11161f;
+  --surface-inset:  #151b25;
+  --sidebar:        #080b11;
+  --line:           #1b2330;
+  --line-strong:    #28323f;
+  --content:        #dbe7f3;
+  --content-muted:  #8a9bb0;
+  --content-subtle: #5d6c80;
+  --shadow-card: 0 0 0 1px rgb(6 182 212 / 0.1), 0 0 12px rgb(6 182 212 / 0.06), 0 2px 8px rgb(0 0 0 / 0.5);
+  --shadow-pop:  0 0 0 1px rgb(6 182 212 / 0.2), 0 0 24px rgb(6 182 212 / 0.12), 0 10px 30px rgb(0 0 0 / 0.6);
+}
+
+/* --- OldSchool: aged manuscript — parchment, sepia ink, book serifs, ruled --- */
+.theme-oldschool {
+  --color-primary-50:  #f6edd8;
+  --color-primary-100: #ecd9af;
+  --color-primary-200: #dcbb77;
+  --color-primary-300: #c99a4c;
+  --color-primary-400: #b67f2f;
+  --color-primary-500: #9e6a22;  /* tobacco sienna */
+  --color-primary-600: #835517;
+  --color-primary-700: #694415;
+  --color-primary-800: #553818;
+  --color-primary-900: #46301a;
+
+  --app:            #e4d4b3;  /* worn cover */
+  --surface:        #f7eed7;  /* fresh leaf */
+  --surface-muted:  #efe2c2;
+  --surface-inset:  #e7d7b2;
+  --sidebar:        #f1e4c5;
+  --line:           #d2bd8d;  /* faded rule */
+  --line-strong:    #bba165;
+  --content:        #382a14;  /* sepia ink */
+  --content-muted:  #6d5630;
+  --content-subtle: #9a8551;
+
+  --radius-sm: 0.0625rem;
+  --radius-md: 0.0625rem;
+  --radius-lg: 0.125rem;
+  --radius-xl: 0.125rem;
+  --font-sans: 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
+  --font-display: 'Hoefler Text', 'Baskerville Old Face', Baskerville, 'Big Caslon', Georgia, serif;
+  --shadow-card: 0 1px 0 rgb(56 42 20 / 0.16), 0 2px 4px rgb(56 42 20 / 0.07);
+  --shadow-pop:  0 4px 12px rgb(56 42 20 / 0.28);
+}
+.theme-oldschool.dark {
+  --app:            #160f06;  /* shelf shadow */
+  --surface:        #211810;  /* dark leather */
+  --surface-muted:  #281e12;
+  --surface-inset:  #2f2414;
+  --sidebar:        #1a120a;
+  --line:           #3c3019;
+  --line-strong:    #523f22;
+  --content:        #efe0bd;  /* candlelit page */
+  --content-muted:  #b89f70;
+  --content-subtle: #8a7551;
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.45);
+  --shadow-pop:  0 6px 18px rgb(0 0 0 / 0.65);
+}
+
+/* --- Zeus: Olympian — Pentelic marble, luminous gold, inscribed serifs --- */
+.theme-zeus {
+  --color-primary-50:  #fdf7e1;
+  --color-primary-100: #f8eab0;
+  --color-primary-200: #f0d579;
+  --color-primary-300: #e6bd44;
+  --color-primary-400: #daa520;  /* goldenrod */
+  --color-primary-500: #c4901a;  /* temple gold */
+  --color-primary-600: #a67413;
+  --color-primary-700: #855912;
+  --color-primary-800: #6b4615;
+  --color-primary-900: #573916;
+
+  --app:            #e6e6ec;  /* quarried marble */
+  --surface:        #fcfcfe;  /* polished white marble */
+  --surface-muted:  #f2f2f7;
+  --surface-inset:  #eaeaf1;
+  --sidebar:        #f7f7fb;
+  --line:           #dcdce6;  /* cool vein */
+  --line-strong:    #c4c4d2;
+  --content:        #1a1c24;  /* obsidian */
+  --content-muted:  #5d6070;
+  --content-subtle: #9396a6;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --font-display: 'Trajan Pro', 'Optima', 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --shadow-card: 0 1px 2px rgb(26 28 36 / 0.07), 0 10px 28px rgb(120 90 20 / 0.10);
+  --shadow-pop:  0 20px 52px rgb(26 28 36 / 0.24), 0 4px 12px rgb(120 90 20 / 0.18);
+}
+.theme-zeus.dark {
+  --app:            #090b12;  /* aegean night */
+  --surface:        #13161f;
+  --surface-muted:  #181c27;
+  --surface-inset:  #1e2330;
+  --sidebar:        #0d0f17;
+  --line:           #262b38;
+  --line-strong:    #39404f;
+  --content:        #f1ede1;  /* moonlit marble */
+  --content-muted:  #9ba1b4;
+  --content-subtle: #686d7e;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 32px rgb(0 0 0 / 0.5);
+  --shadow-pop:  0 24px 60px rgb(0 0 0 / 0.66), 0 0 0 1px rgb(196 144 26 / 0.14);
+}
+
+/* --- Nature: fresh emerald green, cool mint-tinted surfaces, soft organic
+       corners — "a drop of coolness". -------------------------------------- */
+.theme-nature {
+  --color-primary-50:  #ecfdf5;
+  --color-primary-100: #d1fae5;
+  --color-primary-200: #a7f3d0;
+  --color-primary-300: #6ee7b7;
+  --color-primary-400: #34d399;
+  --color-primary-500: #10b981;
+  --color-primary-600: #059669;  /* leaf green — primary action */
+  --color-primary-700: #047857;
+  --color-primary-800: #065f46;
+  --color-primary-900: #064e3b;
+
+  --app:            #eef3f0;  /* cool mint-gray canvas */
+  --surface:        #ffffff;
+  --surface-muted:  #f1f6f3;
+  --surface-inset:  #e8efea;
+  --sidebar:        #ffffff;
+  --line:           #dce7e1;
+  --line-strong:    #c4d3cb;
+  --content:        #14201a;  /* deep green-charcoal */
+  --content-muted:  #5a6b62;
+  --content-subtle: #8b9b92;
+
+  --radius-sm: 0.3125rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --font-display: 'Avenir Next', 'Segoe UI', var(--font-sans);
+  --shadow-card: 0 1px 2px rgb(20 50 36 / 0.05), 0 4px 12px rgb(16 70 48 / 0.07);
+  --shadow-pop:  0 14px 32px rgb(16 50 34 / 0.14), 0 3px 8px rgb(16 50 34 / 0.08);
+}
+.theme-nature.dark {
+  --app:            #0a120e;  /* deep forest */
+  --surface:        #101813;
+  --surface-muted:  #151e18;
+  --surface-inset:  #1a241d;
+  --sidebar:        #0c1410;
+  --line:           #22302a;
+  --line-strong:    #33453b;
+  --content:        #e6efe9;
+  --content-muted:  #93a89c;
+  --content-subtle: #647269;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 28px rgb(0 0 0 / 0.45);
+  --shadow-pop:  0 16px 40px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(16 185 129 / 0.1);
+}
+/* Fresh mint glow on the app chrome */
+.theme-nature .bg-app {
+  background-image:
+    radial-gradient(1100px 600px at 12% -10%, rgb(16 185 129 / 0.06), transparent 60%),
+    radial-gradient(900px 520px at 110% 8%, rgb(52 211 153 / 0.05), transparent 55%);
+}
+.theme-nature.dark .bg-app {
+  background-image:
+    radial-gradient(1000px 540px at 10% -10%, rgb(16 185 129 / 0.1), transparent 60%),
+    radial-gradient(900px 520px at 112% 0%, rgb(6 95 70 / 0.18), transparent 55%);
+}
+
+/* --- Sloopy: Windows 11 / Fluent inspired — Mica-tinted surfaces, Segoe UI,
+       generous rounding, soft diffuse depth. "Clean and familiar". --------- */
+.theme-sloopy {
+  --color-primary-50:  #eef6fd;
+  --color-primary-100: #d3e9fb;
+  --color-primary-200: #aed6f6;
+  --color-primary-300: #77bdee;
+  --color-primary-400: #389ee2;
+  --color-primary-500: #1283d4;
+  --color-primary-600: #0067c0;  /* Windows accent */
+  --color-primary-700: #005099;
+  --color-primary-800: #003d75;
+  --color-primary-900: #002c54;
+
+  --app:            #f3f4f6;  /* Mica base */
+  --surface:        #fbfbfd;  /* layered card */
+  --surface-muted:  #f2f3f6;
+  --surface-inset:  #ebedf1;
+  --sidebar:        #f7f8fb;
+  --line:           #e5e6ec;
+  --line-strong:    #d0d2da;
+  --content:        #1b1b1f;
+  --content-muted:  #5b5d65;
+  --content-subtle: #8a8d96;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+
+  /* Sloopy ignores the compact rule — a larger, more comfortable type scale */
+  --text-xs:   0.75rem;    /* 12 */
+  --text-sm:   0.8125rem;  /* 13 */
+  --text-base: 0.9375rem;  /* 15 */
+  --text-md:   1.0625rem;  /* 17 */
+  --text-lg:   1.1875rem;  /* 19 */
+  --text-xl:   1.5rem;     /* 24 */
+  --text-2xl:  1.875rem;   /* 30 */
+
+  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.05);
+  --shadow-pop:  0 8px 24px rgb(0 0 0 / 0.16), 0 2px 6px rgb(0 0 0 / 0.08);
+}
+.theme-sloopy.dark {
+  --app:            #202024;  /* dark Mica */
+  --surface:        #2a2a30;
+  --surface-muted:  #303036;
+  --surface-inset:  #37373e;
+  --sidebar:        #26262b;
+  --line:           #3a3a42;
+  --line-strong:    #4a4a53;
+  --content:        #f3f3f5;
+  --content-muted:  #b0b2ba;
+  --content-subtle: #85878f;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+  --shadow-pop:  0 12px 32px rgb(0 0 0 / 0.55);
+}
+/* Mica-like tinted backdrop */
+.theme-sloopy .bg-app {
+  background-image:
+    radial-gradient(1200px 700px at 100% 0%, rgb(0 103 192 / 0.05), transparent 60%),
+    radial-gradient(1000px 600px at 0% 100%, rgb(120 120 150 / 0.05), transparent 55%);
+}
+.theme-sloopy.dark .bg-app {
+  background-image:
+    radial-gradient(1200px 700px at 100% 0%, rgb(0 103 192 / 0.12), transparent 60%),
+    radial-gradient(1000px 600px at 0% 100%, rgb(255 255 255 / 0.03), transparent 55%);
+}
+
+/* --- Atmosphere: decorative backdrops painted on the app chrome (.bg-app),
+       so marble luminosity / paper grain shows through the content gutters,
+       behind the translucent topbar, and around cards. --------------------- */
+.theme-zeus .bg-app {
+  background-image:
+    radial-gradient(1200px 620px at 12% -12%, rgb(255 255 255 / 0.75), transparent 60%),
+    radial-gradient(980px 560px at 112% 6%, rgb(196 144 26 / 0.07), transparent 55%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.4), transparent 32%);
+}
+.theme-zeus.dark .bg-app {
+  background-image:
+    radial-gradient(1040px 540px at 8% -12%, rgb(60 74 116 / 0.28), transparent 60%),
+    radial-gradient(960px 560px at 114% -2%, rgb(196 144 26 / 0.10), transparent 55%);
+}
+/* Inscribed, slightly spaced capitals for Zeus headings & brand */
+.theme-zeus h1,
+.theme-zeus h2,
+.theme-zeus .font-display {
+  letter-spacing: 0.015em;
+}
+
+.theme-oldschool .bg-app {
+  background-image:
+    radial-gradient(1200px 720px at 50% -12%, rgb(255 250 233 / 0.55), transparent 60%),
+    radial-gradient(circle at 102% 104%, rgb(80 60 25 / 0.12), transparent 42%),
+    repeating-linear-gradient(0deg, rgb(120 90 40 / 0.035) 0 1px, transparent 1px 4px);
+}
+.theme-oldschool.dark .bg-app {
+  background-image:
+    radial-gradient(940px 520px at 50% -12%, rgb(186 134 60 / 0.12), transparent 55%),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.12) 0 1px, transparent 1px 4px);
+}
+
+/* --- Material flourishes (Professional only): pill buttons + elevation.
+       Unlayered so they win over the Tailwind utility radius. -------------- */
+.theme-professional .btn-primary,
+.theme-professional .btn-secondary,
+.theme-professional .btn-ghost,
+.theme-professional .btn-danger,
+.theme-professional .btn-icon {
+  border-radius: 9999px;
+}
+.theme-professional .btn-primary {
+  box-shadow: 0 1px 2px 0 rgb(60 64 67 / 0.30), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+}
+.theme-professional .btn-primary:hover {
+  box-shadow: 0 1px 3px 0 rgb(60 64 67 / 0.30), 0 4px 8px 3px rgb(60 64 67 / 0.15);
+}
+.theme-professional.dark .btn-primary {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.55), 0 1px 3px 1px rgb(0 0 0 / 0.40);
+}
+
+/* --- Fluent flourish (Sloopy only): Windows-style accent underline on focused
+       text fields. ---------------------------------------------------------- */
+.theme-sloopy .input:focus {
+  border-bottom-width: 2px;
+  border-bottom-color: var(--color-primary-600);
+}
+
+@theme inline {
+  --color-app:            var(--app);
+  --color-surface:        var(--surface);
+  --color-surface-muted:  var(--surface-muted);
+  --color-surface-inset:  var(--surface-inset);
+  --color-sidebar:        var(--sidebar);
+  --color-line:           var(--line);
+  --color-line-strong:    var(--line-strong);
+  --color-content:        var(--content);
+  --color-muted:          var(--content-muted);
+  --color-subtle:         var(--content-subtle);
+}
+
+/* ---------------------------------------------------------------------------
+   Base layer
+   --------------------------------------------------------------------------- */
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--app);
+    color: var(--content);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.5;
+  }
+
+  /* Headings & brand use the palette's display font (serif/mono/sans per theme) */
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Safety net: any unclassed native checkbox/radio still follows the palette */
+  input[type='checkbox']:not(.checkbox),
+  input[type='radio']:not(.radio) {
+    accent-color: var(--color-primary-600);
+  }
+
+  /* Make `border` default to the theme line color, ERPNext-style */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  /* Compact, themed scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-track { background: transparent; }
+}
+
+/* ---------------------------------------------------------------------------
+   Reusable building blocks — defined as @utility so other rules can @apply them
+   (Tailwind v4 only lets @apply consume utilities, not @layer component classes)
+   --------------------------------------------------------------------------- */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md
+         text-base font-medium leading-none transition-colors
+         h-8 px-3 select-none cursor-pointer
+         focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40
+         disabled:opacity-50 disabled:pointer-events-none;
+}
+
+@utility badge {
+  @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium;
+}
+
+/* ---------------------------------------------------------------------------
+   Reusable component classes — keep markup lean & consistent
+   --------------------------------------------------------------------------- */
+@layer components {
+  /* Cards / panels */
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+    box-shadow: var(--shadow-card);
+  }
+  /* Section header inside a card */
+  .card-header {
+    @apply flex items-center justify-between gap-3 border-b border-line px-4 py-3;
+  }
+
+  /* Buttons */
+  .btn-sm { @apply h-7 px-2.5 text-sm gap-1; }
+  .btn-icon { @apply h-8 w-8 p-0; }
+  .btn-primary   { @apply btn bg-primary-600 text-white hover:bg-primary-700; }
+  .btn-secondary { @apply btn bg-surface text-content border border-line-strong hover:bg-surface-muted; }
+  .btn-ghost     { @apply btn text-muted hover:bg-surface-muted hover:text-content; }
+  .btn-danger    { @apply btn bg-danger-600 text-white hover:bg-danger-700; }
+
+  /* Inputs */
+  .input {
+    @apply h-8 w-full rounded-md border border-line-strong bg-surface px-2.5 text-base
+           text-content placeholder:text-subtle transition-colors
+           focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20;
+  }
+
+  /* Checkbox — themed native input (appearance-none + drawn check) */
+  .checkbox {
+    @apply h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-line-strong
+           bg-surface align-middle transition-colors
+           hover:border-primary-500
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .checkbox:checked,
+  .checkbox:indeterminate {
+    @apply border-primary-600 bg-primary-600 bg-center bg-no-repeat hover:border-primary-600;
+    background-size: 100% 100%;
+  }
+  .checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5'/%3E%3C/svg%3E");
+  }
+  .checkbox:indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.25' stroke-linecap='round'%3E%3Cpath d='M4 8h8'/%3E%3C/svg%3E");
+  }
+
+  /* Radio — themed native input (appearance-none + filled dot) */
+  .radio {
+    @apply h-4 w-4 shrink-0 cursor-pointer appearance-none rounded-full border border-line-strong
+           bg-surface align-middle transition-colors
+           hover:border-primary-500
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40
+           disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .radio:checked {
+    @apply border-primary-600 hover:border-primary-600;
+    background-image: radial-gradient(circle, var(--color-primary-600) 0 38%, transparent 44%);
+  }
+
+  /* Segmented toggle button (e.g. light/dark switch) */
+  .seg {
+    @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-surface
+           px-2 py-1.5 text-sm font-medium text-muted transition-colors cursor-pointer
+           hover:bg-surface-muted hover:text-content;
+  }
+  .seg-active {
+    @apply border-primary-500 bg-primary-50 text-primary-700
+           dark:border-primary-500/40 dark:bg-primary-500/15 dark:text-primary-300;
+  }
+
+  /* Dropdown / menu item */
+  .menu-item {
+    @apply flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-base
+           text-content transition-colors hover:bg-surface-muted cursor-pointer;
+  }
+
+  /* Badges / status pills */
+  .badge-gray    { @apply badge bg-surface-inset text-muted; }
+  .badge-primary { @apply badge bg-primary-50 text-primary-700; }
+  .badge-success { @apply badge bg-success-50 text-success-700; }
+  .badge-warning { @apply badge bg-warning-50 text-warning-700; }
+  .badge-danger  { @apply badge bg-danger-50 text-danger-700; }
+
+  /* Modals & sheets — chrome rendered by ModalHost (custom overlay system) */
+  .modal-backdrop {
+    @apply absolute inset-0 bg-gray-900/50 transition-opacity duration-150;
+    animation: modal-fade-in 0.15s ease-out;
+  }
+  .modal-backdrop.is-leaving { opacity: 0; }
+
+  /* Centered dialog */
+  .modal-panel {
+    @apply relative z-10 flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden
+           rounded-lg border border-line bg-surface shadow-xl;
+  }
+  .modal-panel-sm { @apply max-w-sm; }   /* 24rem */
+  .modal-panel-md { @apply max-w-lg; }   /* 32rem */
+  .modal-panel-lg { @apply max-w-3xl; }  /* 48rem */
+  .modal-panel.is-entering { animation: modal-pop-in 0.16s ease-out; }
+  .modal-panel.is-leaving { animation: modal-pop-out 0.15s ease-in forwards; }
+
+  /* Edge sheet (SaaS-style slide-in panel) */
+  .modal-sheet {
+    @apply relative z-10 flex h-dvh w-full flex-col overflow-hidden
+           border-l border-line bg-surface shadow-2xl;
+  }
+  .modal-sheet-left { @apply border-l-0 border-r border-line; }
+  .modal-sheet-sm { @apply max-w-sm; }
+  .modal-sheet-md { @apply max-w-md; }
+  .modal-sheet-lg { @apply max-w-xl; }
+  .modal-sheet.is-entering { animation: sheet-in-right 0.2s ease-out; }
+  .modal-sheet.is-leaving { animation: sheet-out-right 0.18s ease-in forwards; }
+  .modal-sheet-left.is-entering { animation: sheet-in-left 0.2s ease-out; }
+  .modal-sheet-left.is-leaving { animation: sheet-out-left 0.18s ease-in forwards; }
+
+  /* Scrollable content region (padding shared by built-ins, templates, components) */
+  .modal-body { @apply min-h-0 flex-1 overflow-y-auto px-4 py-4; }
+
+  /* Compact data table — dense rows, subtle dividers, sticky header */
+  .data-table { @apply w-full border-collapse text-base; }
+  .data-table thead th {
+    @apply sticky top-0 z-10 bg-surface-muted px-3 py-2 text-left text-xs font-semibold
+           uppercase tracking-wide text-muted border-b border-line whitespace-nowrap;
+  }
+  .data-table tbody td {
+    @apply px-3 py-1.5 border-b border-line/70 text-content align-middle whitespace-nowrap;
+  }
+  .data-table tbody tr:hover { @apply bg-surface-muted; }
+  .data-table tbody tr:last-child td { @apply border-b-0; }
+}
+
+/* ---------------------------------------------------------------------------
+   PrimeNG table/paginator tuning (unlayered → overrides the primeng layer).
+   Compact dense rows, zebra striping, visible hover, right-aligned + small
+   paginator that doesn't clip its rows-per-page dropdown.
+   --------------------------------------------------------------------------- */
+.p-datatable-sm .p-datatable-thead > tr > th {
+  padding: 0.4rem 0.6rem;
+  background: var(--surface-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--content-muted);
+}
+.p-datatable-sm .p-datatable-tbody > tr > td {
+  padding: 0.3rem 0.6rem;
+  font-size: var(--text-base);
+}
+/* Zebra striping */
+.p-datatable-tbody > tr { background: var(--surface); }
+.p-datatable-tbody > tr:nth-child(even) { background: var(--surface-muted); }
+/* Hover shade (wins over zebra) */
+.p-datatable-tbody > tr:hover,
+.p-datatable-tbody > tr.p-datatable-row-hover:hover {
+  background: var(--surface-inset);
+}
+
+/* Paginator: compact, icons small, aligned to the far right */
+.p-paginator {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  padding: 0.375rem 0.5rem;
+  background: transparent;
+  border: 0;
+}
+.p-paginator .p-paginator-first,
+.p-paginator .p-paginator-prev,
+.p-paginator .p-paginator-next,
+.p-paginator .p-paginator-last,
+.p-paginator .p-paginator-pages .p-paginator-page {
+  min-width: 1.75rem;
+  height: 1.75rem;
+  font-size: var(--text-base);
+}
+.p-paginator svg,
+.p-paginator .p-icon {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.p-paginator .p-select {
+  height: 1.75rem;
+  align-items: center;
+}
+.p-paginator .p-select-label {
+  display: flex;
+  align-items: center;
+  padding-block: 0;
+  font-size: var(--text-base);
+}
+
+/* ---------------------------------------------------------------------------
+   Bridge PrimeNG's primary to our palette tokens, so PrimeNG components
+   (table sort/selection, checkboxes, active paginator page) follow the theme.
+   Unlayered → wins over the primeng layer.
+   --------------------------------------------------------------------------- */
+:root {
+  --p-primary-50: var(--color-primary-50);
+  --p-primary-100: var(--color-primary-100);
+  --p-primary-200: var(--color-primary-200);
+  --p-primary-300: var(--color-primary-300);
+  --p-primary-400: var(--color-primary-400);
+  --p-primary-500: var(--color-primary-500);
+  --p-primary-600: var(--color-primary-600);
+  --p-primary-700: var(--color-primary-700);
+  --p-primary-800: var(--color-primary-800);
+  --p-primary-900: var(--color-primary-900);
+  --p-primary-color: var(--color-primary-600);
+  --p-primary-hover-color: var(--color-primary-700);
+  --p-primary-active-color: var(--color-primary-700);
+  --p-primary-contrast-color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   InputOtp (login 2FA): evenly-spaced square cells on the themed input
+   surface, centred bold digits, primary focus ring. Inherits colours/border
+   from the form-field tokens via the preset.
+   --------------------------------------------------------------------------- */
+.otp-field { gap: 0.5rem; }
+.otp-field .p-inputotp-input {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+@media (max-width: 360px) {
+  .otp-field { gap: 0.35rem; }
+  .otp-field .p-inputotp-input { width: 2.25rem; height: 2.5rem; }
+}
+
+/* ---------------------------------------------------------------------------
+   Form controls (p-select, p-datepicker, p-multiselect, p-inputtext): match
+   the Tailwind `.input` density. The preset maps colours/borders/radius to our
+   tokens; here we pin the font-size and the trigger height to the 13px / h-8
+   control scale so PrimeNG inputs line up with native `.input` fields.
+   Unlayered → wins over the primeng layer.
+   --------------------------------------------------------------------------- */
+.p-select,
+.p-multiselect,
+.p-datepicker-input,
+.p-inputtext,
+.p-select-label,
+.p-multiselect-label {
+  font-size: var(--text-base);
+}
+.p-select,
+.p-multiselect {
+  align-items: center;
+}
+/* Overlay option rows and the datepicker calendar at our 13px scale. */
+.p-select-overlay,
+.p-multiselect-overlay,
+.p-datepicker-panel,
+.p-autocomplete-overlay {
+  font-size: var(--text-base);
+}
+.p-select-option,
+.p-multiselect-option {
+  padding: 0.4rem 0.625rem;
+}
+/* Datepicker: today ring + selected day use the brand primary (via bridge). */
+.p-datepicker-today > .p-datepicker-day {
+  border: 1px solid var(--color-primary-400);
+}
+.p-datepicker-day-selected {
+  background: var(--color-primary-600);
+  color: #ffffff;
+}
+
+/* ---------------------------------------------------------------------------
+   Sidebar: width animates at all sizes; the mobile drawer slide uses a
+   transform ONLY below lg. On desktop the sidebar has no transform, so it
+   creates no stacking context and the collapsed-rail hover flyouts can layer
+   above the page content cards.
+   --------------------------------------------------------------------------- */
+.app-sidebar {
+  transition: width 0.3s ease-out, transform 0.3s ease-out;
+}
+@media (max-width: 1023.98px) {
+  .app-sidebar {
+    transform: translateX(-100%);
+  }
+  .app-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Rounded list/table container — clip caption, header & paginator to the
+   card's radius so the top edge isn't flat.
+   --------------------------------------------------------------------------- */
+.p-datatable.card {
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------------------
+   Page transitions — router View Transitions API: a subtle cross-fade + lift.
+   Degrades to an instant swap on browsers without support.
+   --------------------------------------------------------------------------- */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vt-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+::view-transition-new(root) { animation-name: vt-fade-in; }
+::view-transition-old(root) { animation-name: vt-fade-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Modal / sheet enter & leave animations (used by ModalHost)
+   --------------------------------------------------------------------------- */
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes modal-pop-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes modal-pop-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes sheet-in-right {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes sheet-out-right {
+  from { transform: none; }
+  to { transform: translateX(100%); }
+}
+@keyframes sheet-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+@keyframes sheet-out-left {
+  from { transform: none; }
+  to { transform: translateX(-100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-panel,
+  .modal-sheet,
+  .modal-backdrop {
+    animation: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Toast enter & leave animations (used by ToastHost)
+   --------------------------------------------------------------------------- */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(16px) scale(0.98); }
+}
+.toast.is-entering { animation: toast-in 0.18s ease-out; }
+.toast.is-leaving { animation: toast-out 0.18s ease-in forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none !important;
+  }
+}

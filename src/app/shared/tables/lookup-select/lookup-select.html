@@ -1,0 +1,50 @@
+<button
+  type="button"
+  class="input flex w-full items-center justify-between text-left"
+  [disabled]="disabled()"
+  (click)="panel.toggle($event)"
+>
+  <span [class.text-subtle]="!selectedLabel">{{ selectedLabel || placeholder() }}</span>
+  <span class="flex items-center gap-1">
+    @if (selectedLabel) {
+      <span class="text-muted hover:text-danger-600" (click)="clear($event)" title="Clear">
+        <i class="pi pi-times" style="font-size: 0.7rem"></i>
+      </span>
+    }
+    <i class="pi pi-search text-muted" style="font-size: 0.75rem"></i>
+  </span>
+</button>
+
+<p-popover #panel>
+  <div class="w-80">
+    <p-table
+      #lt
+      [value]="options()"
+      [paginator]="options().length > 8"
+      [rows]="8"
+      [globalFilterFields]="[displayField()]"
+      [scrollable]="true"
+      scrollHeight="16rem"
+      styleClass="p-datatable-sm"
+    >
+      <ng-template #caption>
+        <input
+          type="search"
+          class="input w-full"
+          placeholder="Search…"
+          (input)="lt.filterGlobal($any($event.target).value, 'contains')"
+        />
+      </ng-template>
+      <ng-template #body let-opt>
+        <tr class="cursor-pointer" (click)="pick(opt, panel)">
+          <td class="text-content">{{ opt[displayField()] }}</td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td class="py-3 text-center text-subtle">No matches</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</p-popover>

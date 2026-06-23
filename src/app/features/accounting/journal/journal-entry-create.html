@@ -1,0 +1,127 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">New journal entry</h1>
+  <p class="text-sm text-muted">
+    Post a balanced double-entry transaction. Foreign-currency lines are converted to the base
+    currency ({{ baseCurrency() || '—' }}) at the rate you enter.
+  </p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="card p-4">
+    @if (error()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ error() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Entry date</label>
+          <p-datepicker
+            formControlName="entry_date"
+            dateFormat="yy-mm-dd"
+            [showIcon]="true"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Description</label>
+          <input type="text" formControlName="description" class="input" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[48rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">Account</th>
+              <th class="py-1 pr-2">Currency</th>
+              <th class="py-1 pr-2 text-right">Rate</th>
+              <th class="py-1 pr-2 text-right">Debit</th>
+              <th class="py-1 pr-2 text-right">Credit</th>
+              <th class="py-1 pr-2">Memo</th>
+              <th class="py-1"></th>
+            </tr>
+          </thead>
+          <tbody formArrayName="lines">
+            @for (g of lines.controls; track $index; let i = $index) {
+              <tr [formGroupName]="i" class="border-t border-border align-top">
+                <td class="py-1 pr-2">
+                  <p-select
+                    formControlName="account_id"
+                    [options]="accountOptions()"
+                    optionLabel="label"
+                    optionValue="value"
+                    [filter]="true"
+                    placeholder="Select account"
+                    appendTo="body"
+                    styleClass="w-full min-w-[12rem]"
+                  />
+                </td>
+                <td class="py-1 pr-2">
+                  <p-select
+                    formControlName="currency_code"
+                    [options]="currencyOptions()"
+                    optionLabel="label"
+                    optionValue="value"
+                    [filter]="true"
+                    appendTo="body"
+                    styleClass="w-32"
+                    (onChange)="onCurrencyChange(g)"
+                  />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="number" step="0.000001" formControlName="exchange_rate"
+                    class="input w-24 text-right" [readonly]="isBase(g)" />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="number" step="0.01" formControlName="debit" class="input w-28 text-right" />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="number" step="0.01" formControlName="credit" class="input w-28 text-right" />
+                </td>
+                <td class="py-1 pr-2">
+                  <input type="text" formControlName="description" class="input min-w-[8rem]" />
+                </td>
+                <td class="py-1">
+                  <button type="button" class="btn-secondary btn-sm" (click)="removeLine(i)"
+                    [disabled]="lines.length <= 2">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="border-t border-border font-medium">
+              <td class="py-2" colspan="3">Totals (base {{ baseCurrency() }})</td>
+              <td class="py-2 text-right">{{ totals().debit | number: '1.2-2' }}</td>
+              <td class="py-2 text-right">{{ totals().credit | number: '1.2-2' }}</td>
+              <td class="py-2" colspan="2">
+                @if (totals().balanced) {
+                  <span class="text-emerald-600">Balanced</span>
+                } @else {
+                  <span class="text-danger-600">Out of balance</span>
+                }
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" class="btn-secondary btn-sm" (click)="addLine()">+ Add line</button>
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-border pt-3">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> }
+          @if (saving()) { Posting… } @else { Post entry }
+        </button>
+        <a routerLink="/accounting/journal-entries" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

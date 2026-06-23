@@ -1,0 +1,26 @@
+<div class="mb-4 flex flex-wrap items-start justify-between gap-2">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight text-content">{{ title() }}</h1>
+    @if (description()) {
+      <p class="mt-0.5 text-sm text-muted">{{ description() }}</p>
+    }
+  </div>
+
+  @if (visibleActions().length) {
+    <div class="flex items-center gap-2">
+      @for (a of visibleActions(); track a.id) {
+        @if (a.routeTemplate) {
+          <a [routerLink]="a.routeTemplate" class="btn-sm" [class]="classFor(a)">
+            @if (a.icon) { <i [class]="a.icon" style="font-size: 0.7rem"></i> }
+            {{ a.label }}
+          </a>
+        } @else {
+          <button type="button" class="btn-sm" [class]="classFor(a)" (click)="action.emit(a.id)">
+            @if (a.icon) { <i [class]="a.icon" style="font-size: 0.7rem"></i> }
+            {{ a.label }}
+          </button>
+        }
+      }
+    </div>
+  }
+</div>

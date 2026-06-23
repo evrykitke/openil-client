@@ -6,6 +6,27 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Apply saved theme/palette before first paint to avoid a flash (mirrors ThemeService). -->
+  <script>
+    (function () {
+      try {
+        var root = document.documentElement;
+        var mode = localStorage.getItem('open_il.theme');
+        if (mode !== 'light' && mode !== 'dark') {
+          mode = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        if (mode === 'dark') root.classList.add('dark');
+
+        var palette = localStorage.getItem('open_il.palette');
+        var allowed = ['professional', 'sloopy', 'corporate', 'nature', 'techy', 'oldschool', 'zeus'];
+        if (allowed.indexOf(palette) === -1) palette = 'corporate';
+        root.classList.add('theme-' + palette);
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

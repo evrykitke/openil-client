@@ -1,0 +1,16 @@
+@if (service.breadcrumbs().length) {
+  <nav aria-label="Breadcrumb" class="flex items-center gap-1 text-sm">
+    @for (crumb of service.breadcrumbs(); track crumb.label; let last = $last) {
+      @if (crumb.url && !last) {
+        <a [routerLink]="crumb.url" class="text-muted transition-colors hover:text-content">
+          {{ crumb.label }}
+        </a>
+      } @else {
+        <span class="font-medium text-content">{{ crumb.label }}</span>
+      }
+      @if (!last) {
+        <i-lucide [img]="Separator" [size]="14" class="text-subtle"></i-lucide>
+      }
+    }
+  </nav>
+}

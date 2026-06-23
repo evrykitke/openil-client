@@ -1,0 +1,60 @@
+<div class="mb-4 flex items-start justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight text-content">Host overview</h1>
+    <p class="mt-0.5 text-sm text-muted">Platform health and tenant summary.</p>
+  </div>
+  <button type="button" class="btn-secondary btn-sm" (click)="load()" [disabled]="loading()">
+    @if (loading()) { <app-spinner [size]="14" /> } <span>Refresh</span>
+  </button>
+</div>
+
+@if (loading() && !stats()) {
+  <div class="card flex items-center justify-center px-4 py-16">
+    <app-spinner [size]="22" />
+  </div>
+} @else if (error()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ error() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (stats(); as s) {
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <!-- Tenants -->
+    <div class="card p-5">
+      <p class="text-sm text-muted">Tenants</p>
+      <p class="mt-1 text-3xl font-semibold text-content">{{ s.tenant_count ?? '—' }}</p>
+      <p class="mt-1 text-xs text-muted">{{ s.active_tenant_count ?? 0 }} active</p>
+    </div>
+
+    <!-- Process status -->
+    <div class="card p-5">
+      <p class="text-sm text-muted">API status</p>
+      <div class="mt-2 flex items-center gap-2">
+        <span class="inline-block h-2.5 w-2.5 rounded-full"
+              [class]="s.status === 'ok' ? 'bg-emerald-500' : 'bg-red-500'"></span>
+        <span class="text-lg font-semibold text-content capitalize">{{ s.status }}</span>
+      </div>
+      <p class="mt-1 text-xs text-muted">Version {{ s.version }}</p>
+    </div>
+
+    <!-- Redis -->
+    <div class="card p-5">
+      <p class="text-sm text-muted">Redis</p>
+      @let redis = dependency(s.dependencies?.redis);
+      <span class="mt-2 inline-flex items-center rounded-full px-2.5 py-1 text-sm font-medium"
+            [class]="redis.tone === 'ok' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                   : redis.tone === 'danger' ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400'
+                   : 'bg-surface-muted text-muted'">{{ redis.label }}</span>
+    </div>
+
+    <!-- RabbitMQ -->
+    <div class="card p-5">
+      <p class="text-sm text-muted">RabbitMQ</p>
+      @let rabbit = dependency(s.dependencies?.rabbitmq);
+      <span class="mt-2 inline-flex items-center rounded-full px-2.5 py-1 text-sm font-medium"
+            [class]="rabbit.tone === 'ok' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400'
+                   : rabbit.tone === 'danger' ? 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-400'
+                   : 'bg-surface-muted text-muted'">{{ rabbit.label }}</span>
+    </div>
+  </div>
+}

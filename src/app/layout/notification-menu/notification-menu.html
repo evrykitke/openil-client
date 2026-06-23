@@ -1,0 +1,54 @@
+<div class="relative">
+  <button
+    type="button"
+    class="btn-ghost btn-icon relative"
+    (click)="toggle()"
+    aria-haspopup="true"
+    [attr.aria-expanded]="open()"
+    aria-label="Notifications"
+  >
+    <i-lucide [img]="Icons.Bell" [size]="17"></i-lucide>
+    @if (notifications().length) {
+      <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-danger-500 ring-2 ring-surface"></span>
+    }
+  </button>
+
+  @if (open()) {
+    <div
+      class="absolute right-0 z-40 mt-2 w-80 overflow-hidden rounded-lg border border-line bg-surface"
+      style="box-shadow: var(--shadow-pop)"
+      role="menu"
+    >
+      <div class="flex items-center justify-between border-b border-line px-3 py-2.5">
+        <span class="text-base font-semibold text-content">Notifications</span>
+        @if (notifications().length) {
+          <button type="button" class="text-sm text-primary-600 hover:underline" (click)="clearAll()">
+            Clear all
+          </button>
+        }
+      </div>
+
+      @if (notifications().length) {
+        <ul class="max-h-80 overflow-y-auto py-1">
+          @for (n of notifications(); track n.id) {
+            <li class="flex gap-2.5 px-3 py-2 transition-colors hover:bg-surface-muted">
+              <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary-500"></span>
+              <div class="min-w-0">
+                <p class="text-base text-content">{{ n.title }}</p>
+                <p class="text-xs text-subtle">{{ n.time }}</p>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="flex flex-col items-center gap-2 px-4 py-8 text-center">
+          <span class="flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-subtle">
+            <i-lucide [img]="Icons.Check" [size]="18"></i-lucide>
+          </span>
+          <p class="text-sm font-medium text-content">You're all caught up</p>
+          <p class="text-xs text-subtle">New notifications will show up here.</p>
+        </div>
+      }
+    </div>
+  }
+</div>

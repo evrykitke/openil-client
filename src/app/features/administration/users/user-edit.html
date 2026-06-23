@@ -1,0 +1,145 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">Edit user</h1>
+  <p class="text-sm text-muted">{{ email() || 'Update profile, roles, and permissions.' }}</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center gap-2 px-4 py-16 text-muted">
+    <app-spinner [size]="18" /><span class="text-sm">Loading…</span>
+  </div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <a routerLink="/admin/users" class="btn-secondary btn-sm mt-3">Back to users</a>
+  </div>
+} @else {
+  <p-tabs value="0">
+    <p-tablist>
+      <p-tab value="0">Profile</p-tab>
+      <p-tab value="1">Roles &amp; Permissions</p-tab>
+      <p-tab value="2">History</p-tab>
+    </p-tablist>
+
+    <p-tabpanels>
+      <!-- Profile -->
+      <p-tabpanel value="0">
+        <div class="card max-w-xl p-4">
+          @if (error()) {
+            <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+              {{ error() }}
+            </div>
+          }
+
+          <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
+            <div>
+              <label class="mb-1 block text-sm font-medium text-content">Email</label>
+              <input type="email" class="input" [value]="email()" disabled />
+              <p class="mt-1 text-xs text-subtle">Email is the login key and can't be changed here.</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="mb-1 block text-sm font-medium text-content">First name</label>
+                <input type="text" formControlName="first_name" class="input" />
+                @if (form.controls.first_name.touched && form.controls.first_name.invalid) {
+                  <p class="mt-1 text-sm text-danger-600">Required.</p>
+                }
+              </div>
+              <div>
+                <label class="mb-1 block text-sm font-medium text-content">Last name</label>
+                <input type="text" formControlName="last_name" class="input" />
+                @if (form.controls.last_name.touched && form.controls.last_name.invalid) {
+                  <p class="mt-1 text-sm text-danger-600">Required.</p>
+                }
+              </div>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-sm font-medium text-content">Username</label>
+              <input type="text" formControlName="username" class="input" autocomplete="off" />
+              @if (form.controls.username.touched && form.controls.username.invalid) {
+                <p class="mt-1 text-sm text-danger-600">Required.</p>
+              }
+            </div>
+
+            <label class="flex cursor-pointer items-center gap-2 py-1">
+              <input type="checkbox" class="checkbox" formControlName="is_active" />
+              <span class="text-base text-content">Active</span>
+            </label>
+
+            <div class="flex items-center gap-2 pt-1">
+              <button type="submit" class="btn-primary" [disabled]="saving()">
+                @if (saving()) { <app-spinner [size]="15" /> }
+                {{ saving() ? 'Saving…' : 'Save changes' }}
+              </button>
+              <a routerLink="/admin/users" class="btn-secondary">Cancel</a>
+            </div>
+          </form>
+        </div>
+      </p-tabpanel>
+
+      <!-- Roles & Permissions -->
+      <p-tabpanel value="1">
+        @if (permLoading()) {
+          <div class="card flex items-center justify-center gap-2 px-4 py-12 text-muted">
+            <app-spinner [size]="16" /><span class="text-sm">Loading…</span>
+          </div>
+        } @else {
+          <div class="card max-w-3xl space-y-4 p-4">
+            @if (permError()) {
+              <div class="rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+                {{ permError() }}
+              </div>
+            }
+
+            <div>
+              <label class="mb-1 block text-sm font-medium text-content">Roles</label>
+              <p-multiSelect
+                [options]="allRoles()"
+                optionLabel="name"
+                optionValue="id"
+                [ngModel]="selectedRoleIds()"
+                (ngModelChange)="selectedRoleIds.set($event)"
+                placeholder="Select roles"
+                styleClass="w-full"
+              />
+              <p class="mt-1 text-xs text-subtle">
+                A user with no role selected falls back to the default <strong>User</strong> role.
+              </p>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-sm font-medium text-content">Permissions</label>
+              <p class="mb-2 text-xs text-subtle">
+                Each permission follows the user's roles unless you override it.
+                <span class="text-success-700 dark:text-success-400">Grant</span> adds it;
+                <span class="text-danger-700 dark:text-danger-400">Deny</span> removes it (deny wins).
+              </p>
+              <app-permissions-editor
+                [catalog]="catalog()"
+                [roleGranted]="roleGranted()"
+                [grants]="initialGrants()"
+                [denies]="initialDenies()"
+                (changed)="onOverridesChanged($event)"
+              />
+            </div>
+
+            <div class="flex items-center gap-2 border-t border-line pt-3">
+              <button type="button" class="btn-primary" [disabled]="permSaving()" (click)="savePermissions()">
+                @if (permSaving()) { <app-spinner [size]="15" /> }
+                {{ permSaving() ? 'Saving…' : 'Save roles & permissions' }}
+              </button>
+            </div>
+          </div>
+        }
+      </p-tabpanel>
+
+      <!-- History -->
+      <p-tabpanel value="2">
+        <div class="card p-4">
+          <app-audit-history resourceType="User" [resourceId]="id()" />
+        </div>
+      </p-tabpanel>
+    </p-tabpanels>
+  </p-tabs>
+}

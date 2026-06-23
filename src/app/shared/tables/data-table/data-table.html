@@ -1,0 +1,181 @@
+@if (enableCheckbox && anySelected() && bulkActions().length) {
+  <div class="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-primary-200 bg-primary-50 px-3 py-1.5 text-sm dark:border-primary-800 dark:bg-primary-950/40">
+    <span class="font-medium text-primary-700 dark:text-primary-300">{{ selectedCount() }} selected</span>
+    <div class="flex items-center gap-1">
+      @for (a of bulkActions(); track a.id) {
+        <button
+          type="button"
+          class="btn-sm"
+          [class.btn-danger]="a.severity === 'danger'"
+          [class.btn-secondary]="a.severity !== 'danger'"
+          [disabled]="busy()"
+          (click)="runBulkAction(a)"
+        >
+          @if (a.icon) { <i [class]="a.icon" style="font-size: 0.75rem"></i> }
+          <span>{{ a.label }}</span>
+        </button>
+      }
+    </div>
+    <button type="button" class="btn-ghost btn-sm ml-auto" (click)="clearSelection()">Clear</button>
+  </div>
+}
+
+<p-table
+  #dt
+  [value]="data()"
+  [loading]="loading()"
+  [paginator]="config().paginator"
+  [rows]="config().rows"
+  [rowsPerPageOptions]="config().rowsPerPageOptions"
+  [globalFilterFields]="config().globalFilterFields"
+  [dataKey]="config().dataKey"
+  [rowHover]="true"
+  styleClass="p-datatable-sm card"
+>
+  <ng-template #caption>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="text-md font-semibold text-content">{{ config().title }}</span>
+      <div class="flex items-center gap-2">
+        @if (config().globalFilterFields.length) {
+          <input
+            type="search"
+            class="input w-56"
+            [placeholder]="config().searchPlaceholder ?? 'Search…'"
+            (input)="dt.filterGlobal($any($event.target).value, 'contains')"
+          />
+        }
+        @if (hasMenu) {
+          <button type="button" class="btn-secondary btn-icon btn-sm" (click)="menu.toggle($event)"
+                  title="Table options" aria-label="Table options">
+            @if (busy()) { <app-spinner [size]="14" /> } @else { <i class="pi pi-ellipsis-v" style="font-size: 0.8rem"></i> }
+          </button>
+        }
+      </div>
+    </div>
+  </ng-template>
+
+  <ng-template #header>
+    <tr>
+      @if (enableCheckbox) {
+        <th style="width: 2.75rem" class="text-center">
+          <input
+            type="checkbox"
+            class="checkbox"
+            [checked]="allSelected()"
+            [indeterminate]="someSelected()"
+            (change)="toggleAll($any($event.target).checked)"
+            aria-label="Select all rows"
+          />
+        </th>
+      }
+      @for (col of visibleColumns(); track col.field) {
+        @if (col.sortable) {
+          <th [pSortableColumn]="col.field" [style.width]="col.width">
+            {{ col.header }} <p-sortIcon [field]="col.field" />
+          </th>
+        } @else {
+          <th [style.width]="col.width">{{ col.header }}</th>
+        }
+      }
+      @if (config().rowActions.length) {
+        <th style="width: 7rem" class="text-right">Actions</th>
+      }
+    </tr>
+  </ng-template>
+
+  <ng-template #body let-row>
+    <tr>
+      @if (enableCheckbox) {
+        <td class="text-center">
+          <input
+            type="checkbox"
+            class="checkbox"
+            [checked]="isSelected(row)"
+            (change)="toggleRow(row)"
+            (click)="$event.stopPropagation()"
+            aria-label="Select row"
+          />
+        </td>
+      }
+      @for (col of visibleColumns(); track col.field) {
+        <td [class]="col.cellClass ?? ''">
+          @switch (col.cellType) {
+            @case ('date') {
+              {{ cellValue(row, col) ? (cellValue(row, col) | date: (col.dateFormat ?? 'short')) : '—' }}
+            }
+            @case ('badge') {
+              @if (badge(row, col); as b) {
+                <p-tag [value]="b.label" [severity]="$any(b.severity)" />
+              } @else { — }
+            }
+            @default { {{ renderCell(row, col) }} }
+          }
+        </td>
+      }
+
+      @if (config().rowActions.length) {
+        <td class="text-right">
+          <div class="flex items-center justify-end gap-1">
+            @for (a of visibleActions(); track a.id) {
+              @if (a.emit) {
+                <button type="button" [title]="a.label" (click)="onEmit(a, row)"
+                        class="flex h-7 w-7 items-center justify-center rounded-md transition-colors hover:bg-surface-muted"
+                        [class.text-danger-600]="a.severity === 'danger'"
+                        [class.text-muted]="a.severity !== 'danger'">
+                  <i [class]="a.icon" style="font-size: 0.8rem"></i>
+                </button>
+              } @else {
+                <a [routerLink]="resolve(a, row)" [title]="a.label"
+                   class="flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-muted">
+                  <i [class]="a.icon" style="font-size: 0.8rem"></i>
+                </a>
+              }
+            }
+          </div>
+        </td>
+      }
+    </tr>
+  </ng-template>
+
+  <ng-template #emptymessage>
+    <tr>
+      <td [attr.colspan]="colSpan()" class="py-10 text-center text-sm text-subtle">
+        {{ config().emptyMessage }}
+      </td>
+    </tr>
+  </ng-template>
+</p-table>
+
+<!-- ⋮ Features menu: columns / export / import / template -->
+<p-popover #menu>
+  <div class="w-56">
+    @if (features.columnToggle) {
+      <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-subtle">Columns</p>
+      <div class="mb-1 max-h-56 space-y-0.5 overflow-y-auto">
+        @for (col of config().columns; track col.field) {
+          <label class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1 text-base hover:bg-surface-muted">
+            <input type="checkbox" class="checkbox" [checked]="isColumnVisible(col.field)" (change)="toggleColumn(col.field)" />
+            <span class="text-content">{{ col.header }}</span>
+          </label>
+        }
+      </div>
+    }
+
+    @if (canExport || canImport) {
+      @if (features.columnToggle) { <div class="my-1 border-t border-line"></div> }
+      @if (canExport) {
+        <button type="button" class="menu-item" (click)="doExport(); menu.hide()">
+          <i class="pi pi-download text-muted" style="font-size: 0.8rem"></i><span>Export CSV</span>
+        </button>
+      }
+      @if (canImport) {
+        <button type="button" class="menu-item" (click)="openImport(); menu.hide()">
+          <i class="pi pi-upload text-muted" style="font-size: 0.8rem"></i><span>Import CSV</span>
+        </button>
+        <button type="button" class="menu-item" (click)="doDownloadTemplate(); menu.hide()">
+          <i class="pi pi-file text-muted" style="font-size: 0.8rem"></i><span>Download template</span>
+        </button>
+      }
+    }
+  </div>
+</p-popover>

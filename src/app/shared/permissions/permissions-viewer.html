@@ -1,0 +1,37 @@
+@if (!modules().length) {
+  <p class="px-1 py-6 text-center text-sm text-subtle">No permissions to display.</p>
+} @else {
+  <!-- Module tab strip -->
+  <div class="mb-3 flex flex-wrap gap-1 border-b border-line">
+    @for (m of modules(); track m.module; let i = $index) {
+      <button type="button"
+              class="-mb-px border-b-2 px-3 py-1.5 text-sm transition-colors"
+              [class]="active() === i
+                ? 'border-primary-500 font-medium text-primary-700 dark:text-primary-300'
+                : 'border-transparent text-muted hover:text-content'"
+              (click)="select(i)">
+        {{ m.moduleLabel }}
+        <span class="ml-1 rounded-full bg-surface-inset px-1.5 text-xs text-muted">{{ m.count }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Active module: permissions grouped by entity -->
+  @if (activeModule(); as m) {
+    <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      @for (g of m.groups; track g.entityLabel) {
+        <div class="rounded-lg border border-line p-3">
+          <p class="mb-2 text-xs font-semibold uppercase tracking-wide text-subtle">{{ g.entityLabel }}</p>
+          <div class="flex flex-wrap gap-1.5">
+            @for (p of g.permissions; track p.name) {
+              <span class="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-xs text-content">
+                <i class="pi pi-check text-success-600" style="font-size: 0.6rem"></i>
+                {{ p.actionLabel }}
+              </span>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  }
+}

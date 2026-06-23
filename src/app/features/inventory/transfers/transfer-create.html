@@ -1,0 +1,88 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">New stock transfer</h1>
+  <p class="text-sm text-muted">Move stock from one warehouse to another. Saved as a draft you can ship.</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="card p-4">
+    @if (shownError()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ shownError() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">From warehouse</label>
+          <p-select formControlName="source_warehouse_id" [options]="warehouseOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" placeholder="Source" appendTo="body" styleClass="w-full" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">To warehouse</label>
+          <p-select formControlName="destination_warehouse_id" [options]="warehouseOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" placeholder="Destination" appendTo="body" styleClass="w-full" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Transfer date</label>
+          <p-datepicker formControlName="transfer_date" dateFormat="yy-mm-dd" [showIcon]="true"
+            styleClass="w-full" appendTo="body" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[44rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">Item</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Quantity</th>
+              <th class="py-1 pr-2">Batch</th>
+              <th class="py-1"></th>
+            </tr>
+          </thead>
+          <tbody formArrayName="lines">
+            @for (g of lines.controls; track $index; let i = $index) {
+              <tr [formGroupName]="i" class="border-t border-border align-top">
+                <td class="py-1 pr-2">
+                  <p-select formControlName="item_id" [options]="itemOptions()" optionLabel="label"
+                    optionValue="value" [filter]="true" appendTo="body" styleClass="w-full min-w-[14rem]"
+                    (onChange)="onItemChange(g)" />
+                </td>
+                <td class="py-1 pr-2">
+                  <p-select formControlName="unit_of_measure_id" [options]="unitOptions()"
+                    optionLabel="label" optionValue="value" [filter]="true" appendTo="body" styleClass="w-24" />
+                </td>
+                <td class="py-1 pr-2"><input type="number" step="0.01" formControlName="quantity" class="input w-24 text-right" /></td>
+                <td class="py-1 pr-2"><input type="text" formControlName="batch_number" class="input w-28" /></td>
+                <td class="py-1">
+                  <button type="button" class="btn-secondary btn-sm" (click)="removeLine(i)"
+                    [disabled]="lines.length <= 1">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <button type="button" class="btn-secondary btn-sm" (click)="addLine()">+ Add line</button>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Notes</label>
+        <input type="text" formControlName="notes" class="input" />
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-border pt-3">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> }
+          Create draft
+        </button>
+        <a routerLink="/inventory/stock-transfers" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

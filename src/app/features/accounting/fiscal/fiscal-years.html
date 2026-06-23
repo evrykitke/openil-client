@@ -1,0 +1,108 @@
+<app-page-toolbar
+  title="Fiscal Years"
+  description="Accounting calendars and their monthly periods. Posting is only allowed into open periods."
+/>
+
+@if (error()) {
+  <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+    {{ error() }}
+  </div>
+}
+
+@if (canManage) {
+  <div class="card mb-4 p-4">
+    <form [formGroup]="form" (ngSubmit)="createYear()" class="flex flex-wrap items-end gap-3">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">New fiscal year</label>
+        <input type="number" formControlName="year_number" class="input w-40" />
+      </div>
+      <button type="submit" class="btn-primary" [disabled]="creating()">
+        @if (creating()) { <app-spinner [size]="15" /> }
+        @if (creating()) { Creating… } @else { Create year (12 periods) }
+      </button>
+    </form>
+  </div>
+}
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (!hasYears()) {
+  <div class="card px-4 py-12 text-center text-sm text-muted">No fiscal years yet.</div>
+} @else {
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <!-- Years list -->
+    <div class="card p-2">
+      <ul class="divide-y divide-border">
+        @for (y of years(); track y.id) {
+          <li>
+            <button
+              type="button"
+              class="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-surface-hover"
+              [class.bg-surface-hover]="selectedYear()?.id === y.id"
+              (click)="selectYear(y)"
+            >
+              <span class="font-medium text-content">{{ y.year_number }}</span>
+              <span class="text-xs uppercase text-muted">{{ y.status }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+
+    <!-- Periods of the selected year -->
+    <div class="card p-4 lg:col-span-2">
+      @if (selectedYear(); as y) {
+        <h2 class="mb-3 text-base font-semibold text-content">{{ y.year_number }} periods</h2>
+        @if (periodsLoading()) {
+          <div class="flex items-center justify-center p-8"><app-spinner [size]="20" /></div>
+        } @else {
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-muted">
+                <th class="py-2">#</th>
+                <th class="py-2">Start</th>
+                <th class="py-2">End</th>
+                <th class="py-2">Status</th>
+                @if (canManage) { <th class="py-2 text-right">Actions</th> }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of periods(); track p.id) {
+                <tr class="border-t border-border">
+                  <td class="py-2">{{ p.period_number }}</td>
+                  <td class="py-2">{{ p.start_date | date: 'mediumDate' }}</td>
+                  <td class="py-2">{{ p.end_date | date: 'mediumDate' }}</td>
+                  <td class="py-2">
+                    <span class="rounded px-2 py-0.5 text-xs uppercase"
+                      [class.bg-emerald-100]="p.status === 'open'"
+                      [class.text-emerald-700]="p.status === 'open'"
+                      [class.bg-amber-100]="p.status === 'closed'"
+                      [class.text-amber-700]="p.status === 'closed'"
+                      [class.bg-zinc-200]="p.status === 'locked'"
+                      [class.text-zinc-700]="p.status === 'locked'"
+                    >{{ p.status }}</span>
+                  </td>
+                  @if (canManage) {
+                    <td class="py-2 text-right">
+                      @for (t of transitionsFor(p.status); track t.status) {
+                        <button
+                          type="button"
+                          class="btn-sm ml-2"
+                          [class.btn-secondary]="!t.danger"
+                          [class.btn-danger]="t.danger"
+                          (click)="setStatus(p, t.status)"
+                        >{{ t.label }}</button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      } @else {
+        <p class="text-sm text-muted">Select a fiscal year to view its periods.</p>
+      }
+    </div>
+  </div>
+}

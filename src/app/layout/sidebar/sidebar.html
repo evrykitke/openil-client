@@ -1,0 +1,166 @@
+<!-- Mobile overlay -->
+@if (layout.mobileOpen()) {
+  <div
+    class="fixed inset-0 z-30 bg-gray-900/50 backdrop-blur-sm lg:hidden"
+    (click)="layout.closeMobile()"
+    aria-hidden="true"
+  ></div>
+}
+
+<aside
+  class="app-sidebar fixed inset-y-0 left-0 z-40 flex h-dvh flex-col border-r border-line bg-sidebar
+         [view-transition-name:app-sidebar] lg:relative"
+  [class.w-60]="!layout.collapsed()"
+  [class.w-16]="layout.collapsed()"
+  [class.is-mobile-open]="layout.mobileOpen()"
+>
+  <!-- Header: brand + collapse toggle -->
+  <div class="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-3"
+       [class.justify-center]="layout.collapsed()">
+    @if (!layout.collapsed()) {
+      <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 text-md font-bold text-white shadow-sm">
+        O
+      </div>
+      <div class="flex min-w-0 flex-col leading-tight">
+        <span class="font-display truncate text-md font-semibold text-content">open_il</span>
+        <span class="truncate text-xs text-subtle">ERP Suite</span>
+      </div>
+      <button type="button" class="btn-ghost btn-icon ml-auto hidden lg:flex"
+              (click)="layout.toggleCollapsed()" title="Collapse" aria-label="Collapse sidebar">
+        <i-lucide [img]="Icons.PanelLeftClose" [size]="17"></i-lucide>
+      </button>
+      <button type="button" class="btn-ghost btn-icon ml-auto lg:hidden"
+              (click)="layout.closeMobile()" aria-label="Close navigation">
+        <i-lucide [img]="Icons.X" [size]="18"></i-lucide>
+      </button>
+    } @else {
+      <button type="button" class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 text-md font-bold text-white shadow-sm"
+              (click)="layout.toggleCollapsed()" title="Expand" aria-label="Expand sidebar">
+        O
+      </button>
+    }
+  </div>
+
+  <!-- Nav (overflow stays visible when collapsed so hover flyouts can escape) -->
+  <nav class="flex-1 px-2.5 py-3"
+       [class.overflow-y-auto]="!layout.collapsed()"
+       [class.overflow-visible]="layout.collapsed()">
+    @if (!layout.collapsed()) {
+      <ul class="space-y-0.5">
+        @for (node of tree(); track node.id) {
+          <li>
+            <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: node, level: 0 }"></ng-container>
+          </li>
+        }
+      </ul>
+    } @else {
+      <!-- Collapsed rail: top-level icons + hover flyout -->
+      <ul class="space-y-1.5">
+        @for (node of tree(); track node.id) {
+          <li class="group relative">
+            @if (node.children?.length) {
+              <button type="button" [title]="node.label" (click)="layout.toggleCollapsed()"
+                      class="flex w-full justify-center rounded-md p-2.5 transition-colors"
+                      [class]="menu.isGroupActive(node)
+                        ? 'bg-surface-inset text-primary-600 shadow-sm dark:text-primary-400'
+                        : 'text-muted hover:bg-surface-muted hover:text-content'">
+                <i-lucide [img]="node.icon || Icons.Circle" [size]="18"></i-lucide>
+              </button>
+            } @else {
+              <a [routerLink]="node.route" [title]="node.label" (click)="layout.closeMobile()"
+                 routerLinkActive="bg-primary-50 text-primary-700 dark:bg-primary-500/15 dark:text-primary-300"
+                 class="flex justify-center rounded-md p-2.5 text-muted transition-colors hover:bg-surface-muted hover:text-content">
+                <i-lucide [img]="node.icon || Icons.Circle" [size]="18"></i-lucide>
+              </a>
+            }
+
+            <!-- Flyout: appears on hover, points back to the icon. The pl-* on
+                 the wrapper bridges the gap so the hover isn't lost. -->
+            <div class="invisible absolute left-full top-0 z-50 pl-2.5 opacity-0 transition-opacity duration-150
+                        group-hover:visible group-hover:opacity-100">
+              <div class="relative translate-x-1 transition-transform duration-150 group-hover:translate-x-0">
+                <span class="absolute -left-1 top-3.5 h-2 w-2 rotate-45 border-b border-l border-line bg-surface"></span>
+                <div class="card min-w-48 p-1.5" style="box-shadow: var(--shadow-pop)">
+                  <p class="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-subtle">{{ node.label }}</p>
+                  @if (node.children?.length) {
+                    @for (child of node.children; track child.id) {
+                      @if (child.children?.length) {
+                        <p class="px-2 pt-1.5 pb-0.5 text-xs font-medium text-subtle">{{ child.label }}</p>
+                        @for (leaf of child.children; track leaf.id) {
+                          <a [routerLink]="leaf.route" (click)="layout.closeMobile()" class="menu-item">
+                            @if (leaf.icon) { <i-lucide [img]="leaf.icon" [size]="15" class="shrink-0"></i-lucide> }
+                            <span class="truncate">{{ leaf.label }}</span>
+                          </a>
+                        }
+                      } @else {
+                        <a [routerLink]="child.route" (click)="layout.closeMobile()" class="menu-item">
+                          @if (child.icon) { <i-lucide [img]="child.icon" [size]="15" class="shrink-0"></i-lucide> }
+                          <span class="truncate">{{ child.label }}</span>
+                        </a>
+                      }
+                    }
+                  } @else {
+                    <a [routerLink]="node.route" (click)="layout.closeMobile()" class="menu-item">
+                      <span class="truncate">Open {{ node.label }}</span>
+                    </a>
+                  }
+                </div>
+              </div>
+            </div>
+          </li>
+        }
+      </ul>
+    }
+  </nav>
+
+  <!-- Footer -->
+  <div class="shrink-0 border-t border-line px-3 py-2">
+    @if (!layout.collapsed()) {
+      <p class="truncate text-xs text-subtle">open_il · v0.0</p>
+    }
+  </div>
+</aside>
+
+<!-- Recursive node renderer (expanded mode): collapsible groups + leaf links -->
+<ng-template #nodeTpl let-node let-level="level">
+  @if (node.children?.length) {
+    <button type="button" (click)="menu.toggleGroup(node.id, level)"
+            class="flex w-full items-center gap-2.5 rounded-md py-2 pr-2 text-base transition-colors hover:bg-surface-muted"
+            [class]="menu.isGroupActive(node)
+              ? 'bg-surface-inset font-semibold text-content shadow-sm'
+              : (menu.isGroupOpen(node.id, level) ? 'font-medium text-content' : 'font-medium text-muted')"
+            [style.padding-left.px]="10 + level * 12">
+      @if (node.icon) {
+        <i-lucide [img]="node.icon" [size]="17" class="shrink-0"
+                  [class]="menu.isGroupActive(node) ? 'text-primary-600 dark:text-primary-400' : ''"></i-lucide>
+      }
+      <span class="flex-1 truncate text-left">{{ node.label }}</span>
+      <i-lucide [img]="Icons.ChevronDown" [size]="15"
+                class="text-subtle transition-transform duration-200"
+                [class.-rotate-90]="!menu.isGroupOpen(node.id, level)"></i-lucide>
+    </button>
+
+    <!-- Animated accordion: grid-rows 0fr→1fr transitions the height -->
+    <div class="grid transition-[grid-template-rows] duration-200 ease-out"
+         [class]="menu.isGroupOpen(node.id, level) ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'">
+      <ul class="min-h-0 space-y-0.5 overflow-hidden pt-0.5"
+          [attr.aria-hidden]="!menu.isGroupOpen(node.id, level)">
+        @for (child of node.children; track child.id) {
+          <li>
+            <ng-container *ngTemplateOutlet="nodeTpl; context: { $implicit: child, level: level + 1 }"></ng-container>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <a [routerLink]="node.route" (click)="layout.closeMobile()"
+       routerLinkActive="bg-primary-50 text-primary-700 font-medium dark:bg-primary-500/15 dark:text-primary-300 before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary-600 dark:before:bg-primary-400"
+       [routerLinkActiveOptions]="{ exact: false }"
+       class="relative flex items-center gap-2.5 rounded-md py-1.5 pr-2 text-base text-muted transition-colors hover:bg-surface-muted hover:text-content"
+       [style.padding-left.px]="10 + level * 12">
+      @if (node.icon) { <i-lucide [img]="node.icon" [size]="17" class="shrink-0"></i-lucide> }
+      <span class="flex-1 truncate">{{ node.label }}</span>
+      @if (node.badge != null) { <span class="badge-gray">{{ node.badge }}</span> }
+    </a>
+  }
+</ng-template>

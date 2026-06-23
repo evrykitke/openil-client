@@ -1,0 +1,25 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">Edit workflow</h1>
+  <p class="text-sm text-muted">
+    Changes apply to documents submitted from now on; in-flight approval requests keep the steps
+    they were created with.
+  </p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+  </div>
+} @else if (workflow(); as wf) {
+  <app-workflow-form
+    [initial]="wf"
+    [saving]="saving()"
+    [error]="error()"
+    [permissions]="permissions()"
+    [users]="users()"
+    submitLabel="Save changes"
+    (save)="onSave($event)"
+  />
+}

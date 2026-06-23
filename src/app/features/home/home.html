@@ -1,0 +1,35 @@
+<div class="flex min-h-dvh flex-col bg-app">
+  <!-- Top bar -->
+  <header class="flex h-14 shrink-0 items-center justify-between px-6">
+    <div class="flex items-center gap-2">
+      <div class="flex h-8 w-8 items-center justify-center rounded-md bg-primary-600 text-md font-bold text-white">O</div>
+      <span class="text-lg font-semibold text-content">open_il</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <a routerLink="/login" class="btn-ghost btn-sm">Sign in</a>
+      <a routerLink="/register" class="btn-primary btn-sm">Get started</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <main class="flex flex-1 flex-col items-center justify-center px-6 text-center">
+    <span class="mb-3 inline-flex items-center rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-muted">
+      ERP Suite
+    </span>
+    <h1 class="max-w-2xl text-2xl font-semibold leading-snug text-content sm:text-3xl">
+      Run your business on one platform.
+    </h1>
+    <p class="mt-3 max-w-md text-md text-muted">
+      Sales, inventory, accounting and more — fast, compact, and tenant-isolated.
+    </p>
+
+    <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+      <a routerLink="/login" class="btn-primary px-4">Sign in</a>
+      <a routerLink="/register" class="btn-secondary px-4">Create a company</a>
+    </div>
+  </main>
+
+  <footer class="shrink-0 px-6 py-5 text-center text-sm text-subtle">
+    © {{ year }} open_il. All rights reserved.
+  </footer>
+</div>

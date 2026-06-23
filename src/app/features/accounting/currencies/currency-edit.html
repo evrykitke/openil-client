@@ -1,0 +1,60 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">Edit currency</h1>
+  <p class="text-sm text-muted">Update display details for {{ current()?.code }}.</p>
+</div>
+
+@if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <a routerLink="/accounting/currencies" class="btn-secondary btn-sm mt-3">Back to currencies</a>
+  </div>
+} @else if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="card max-w-xl p-4">
+    @if (error()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ error() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-3">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Code</label>
+        <input type="text" class="input" [value]="current()?.code" disabled />
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Name</label>
+          <input type="text" formControlName="name" class="input" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <p class="mt-1 text-sm text-danger-600">Required.</p>
+          }
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Symbol</label>
+          <input type="text" formControlName="symbol" class="input" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Decimal places</label>
+          <input type="number" formControlName="decimal_places" class="input" min="0" max="6" />
+        </div>
+        <div class="flex items-end">
+          <label class="flex items-center gap-2 text-sm text-content">
+            <input type="checkbox" formControlName="is_active" /> Active
+          </label>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> }
+          @if (saving()) { Saving… } @else { Save changes }
+        </button>
+        <a routerLink="/accounting/currencies" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

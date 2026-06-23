@@ -1,0 +1,151 @@
+<app-page-toolbar
+  title="Financial Reports"
+  description="Trial balance and financial statements for a fiscal year, in your base currency."
+/>
+
+<div class="card mb-4 flex flex-wrap items-end gap-4 p-4">
+  <div>
+    <label class="mb-1 block text-sm font-medium text-content">Fiscal year</label>
+    <p-select
+      [options]="yearOptions()"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="yearId()"
+      (ngModelChange)="selectYear($event)"
+      appendTo="body"
+      styleClass="w-44"
+    />
+  </div>
+  <div class="flex gap-1">
+    <button type="button" class="btn-sm" [class.btn-primary]="kind() === 'trial'"
+      [class.btn-secondary]="kind() !== 'trial'" (click)="selectKind('trial')">Trial Balance</button>
+    <button type="button" class="btn-sm" [class.btn-primary]="kind() === 'pl'"
+      [class.btn-secondary]="kind() !== 'pl'" (click)="selectKind('pl')">Profit &amp; Loss</button>
+    <button type="button" class="btn-sm" [class.btn-primary]="kind() === 'bs'"
+      [class.btn-secondary]="kind() !== 'bs'" (click)="selectKind('bs')">Balance Sheet</button>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ error() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="run()">Try again</button>
+  </div>
+} @else if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (!years().length) {
+  <div class="card px-4 py-12 text-center text-sm text-muted">Create a fiscal year first.</div>
+} @else {
+  <!-- Trial balance -->
+  @if (kind() === 'trial' && trial(); as r) {
+    <div class="card p-4">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-muted">
+            <th class="py-2">Code</th><th class="py-2">Account</th><th class="py-2">Type</th>
+            <th class="py-2 text-right">Debit</th><th class="py-2 text-right">Credit</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of r.lines; track l.account_id) {
+            <tr class="border-t border-border">
+              <td class="py-1">{{ l.code }}</td>
+              <td class="py-1">{{ l.name }}</td>
+              <td class="py-1 text-muted">{{ l.account_type }}</td>
+              <td class="py-1 text-right">{{ l.debit | number: '1.2-2' }}</td>
+              <td class="py-1 text-right">{{ l.credit | number: '1.2-2' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="border-t-2 border-border font-semibold">
+            <td class="py-2" colspan="3">
+              Totals
+              @if (r.balanced) { <span class="ml-2 text-emerald-600">(balanced)</span> }
+              @else { <span class="ml-2 text-danger-600">(out of balance)</span> }
+            </td>
+            <td class="py-2 text-right">{{ r.total_debit | number: '1.2-2' }}</td>
+            <td class="py-2 text-right">{{ r.total_credit | number: '1.2-2' }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  }
+
+  <!-- Profit & Loss -->
+  @if (kind() === 'pl' && pl(); as r) {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="card p-4">
+        <h3 class="mb-2 text-sm font-semibold text-content">Revenue</h3>
+        @for (l of r.revenue; track l.account_id) {
+          <div class="flex justify-between border-t border-border py-1 text-sm">
+            <span>{{ l.code }} · {{ l.name }}</span><span>{{ l.amount | number: '1.2-2' }}</span>
+          </div>
+        }
+        <div class="mt-2 flex justify-between border-t-2 border-border py-1 text-sm font-semibold">
+          <span>Total revenue</span><span>{{ r.total_revenue | number: '1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="card p-4">
+        <h3 class="mb-2 text-sm font-semibold text-content">Expenses</h3>
+        @for (l of r.expenses; track l.account_id) {
+          <div class="flex justify-between border-t border-border py-1 text-sm">
+            <span>{{ l.code }} · {{ l.name }}</span><span>{{ l.amount | number: '1.2-2' }}</span>
+          </div>
+        }
+        <div class="mt-2 flex justify-between border-t-2 border-border py-1 text-sm font-semibold">
+          <span>Total expenses</span><span>{{ r.total_expenses | number: '1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="card p-4 md:col-span-2">
+        <div class="flex justify-between text-base font-semibold">
+          <span>Net income</span><span [class.text-emerald-600]="r.net_income >= 0"
+            [class.text-danger-600]="r.net_income < 0">{{ r.net_income | number: '1.2-2' }}</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Balance sheet -->
+  @if (kind() === 'bs' && bs(); as r) {
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="card p-4">
+        <h3 class="mb-2 text-sm font-semibold text-content">Assets</h3>
+        @for (l of r.assets; track l.account_id) {
+          <div class="flex justify-between border-t border-border py-1 text-sm">
+            <span>{{ l.code }} · {{ l.name }}</span><span>{{ l.amount | number: '1.2-2' }}</span>
+          </div>
+        }
+        <div class="mt-2 flex justify-between border-t-2 border-border py-1 text-sm font-semibold">
+          <span>Total assets</span><span>{{ r.total_assets | number: '1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="card p-4">
+        <h3 class="mb-2 text-sm font-semibold text-content">Liabilities &amp; Equity</h3>
+        @for (l of r.liabilities; track l.account_id) {
+          <div class="flex justify-between border-t border-border py-1 text-sm">
+            <span>{{ l.code }} · {{ l.name }}</span><span>{{ l.amount | number: '1.2-2' }}</span>
+          </div>
+        }
+        <div class="flex justify-between border-t border-border py-1 text-sm font-medium">
+          <span>Total liabilities</span><span>{{ r.total_liabilities | number: '1.2-2' }}</span>
+        </div>
+        @for (l of r.equity; track l.account_id) {
+          <div class="flex justify-between border-t border-border py-1 text-sm">
+            <span>{{ l.code }} · {{ l.name }}</span><span>{{ l.amount | number: '1.2-2' }}</span>
+          </div>
+        }
+        <div class="mt-2 flex justify-between border-t-2 border-border py-1 text-sm font-semibold">
+          <span>Total equity</span><span>{{ r.total_equity | number: '1.2-2' }}</span>
+        </div>
+      </div>
+      <div class="card p-4 md:col-span-2">
+        @if (r.balanced) {
+          <span class="text-emerald-600">Assets = Liabilities + Equity ✓</span>
+        } @else {
+          <span class="text-danger-600">Balance sheet does not tie out.</span>
+        }
+      </div>
+    </div>
+  }
+}

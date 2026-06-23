@@ -1,0 +1,38 @@
+<app-page-toolbar
+  title="DemoForms"
+  description="Manage demo_forms in your workspace."
+  [actions]="config()?.toolbarActions ?? []"
+/>
+
+@if (error()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ error() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (config(); as cfg) {
+  <app-data-table
+    [config]="cfg"
+    [data]="rows()"
+    [loading]="loading()"
+    (action)="onAction($event)"
+    (refresh)="load()"
+  />
+}
+
+<p-confirmDialog />
+
+<!-- View details (row action) -->
+<p-dialog
+  header="DemoForm details"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [style]="{ width: '28rem' }"
+>
+  @if (selected(); as row) {
+    <dl class="space-y-2 text-base">
+      <div class="flex justify-between gap-3"><dt class="text-muted">Name</dt><dd class="text-content">{{ row.name }}</dd></div>
+      <div class="flex justify-between gap-3"><dt class="text-muted">Price</dt><dd class="text-content">{{ row.price }}</dd></div>
+    </dl>
+  }
+</p-dialog>

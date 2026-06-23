@@ -1,0 +1,39 @@
+<header
+  class="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-[var(--topbar-bg)] px-4 backdrop-blur-md [view-transition-name:app-topbar]"
+>
+  <!-- Mobile sidebar toggle -->
+  <button
+    type="button"
+    class="btn-ghost btn-icon lg:hidden"
+    (click)="layout.toggleMobile()"
+    aria-label="Toggle navigation"
+  >
+    <i-lucide [img]="Icons.Menu" [size]="18"></i-lucide>
+  </button>
+
+  <!-- Breadcrumbs -->
+  <app-breadcrumbs class="min-w-0"></app-breadcrumbs>
+
+  <div class="ml-auto flex items-center gap-1.5">
+    <!-- Search -->
+    <div class="relative hidden w-64 md:block">
+      <i-lucide
+        [img]="Icons.Search"
+        [size]="15"
+        class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle"
+      ></i-lucide>
+      <input type="search" class="input pl-8" placeholder="Search…" />
+    </div>
+
+    <!-- Appearance (mode + palette) -->
+    <app-theme-menu></app-theme-menu>
+
+    <!-- Notifications -->
+    <app-notification-menu></app-notification-menu>
+
+    <div class="mx-1 h-5 w-px bg-line"></div>
+
+    <!-- User profile -->
+    <app-user-menu></app-user-menu>
+  </div>
+</header>

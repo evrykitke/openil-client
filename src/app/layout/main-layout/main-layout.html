@@ -1,0 +1,20 @@
+<a
+  href="#main-content"
+  class="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[1200] focus:rounded-md focus:bg-primary-600 focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+>
+  Skip to content
+</a>
+
+<div class="flex h-dvh overflow-hidden bg-app">
+  <app-sidebar></app-sidebar>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <app-topbar></app-topbar>
+
+    <main id="main-content" tabindex="-1" class="flex-1 overflow-y-auto focus:outline-none">
+      <div class="mx-auto max-w-7xl p-4">
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+  </div>
+</div>

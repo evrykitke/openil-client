@@ -1,0 +1,33 @@
+<app-page-toolbar
+  title="Users"
+  description="People in your workspace."
+  [actions]="config()?.toolbarActions ?? []"
+/>
+
+@if (error()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ error() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (config(); as cfg) {
+  <app-data-table
+    [config]="cfg"
+    [data]="users()"
+    [loading]="loading()"
+    (action)="onAction($event)"
+    (refresh)="load()"
+  />
+}
+
+<!-- View details (row action) — rendered as a side sheet by ModalService -->
+<ng-template #detailsTpl let-u>
+  <dl class="space-y-2 text-base">
+    <div class="flex justify-between gap-3"><dt class="text-muted">Name</dt><dd class="text-content">{{ u.full_name }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-muted">Email</dt><dd class="text-content">{{ u.email }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-muted">Username</dt><dd class="text-content">{{ u.username }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-muted">Status</dt><dd class="text-content">{{ u.is_active ? 'Active' : 'Inactive' }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-muted">Email verified</dt><dd class="text-content">{{ u.email_confirmed ? 'Yes' : 'No' }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-muted">Last login</dt><dd class="text-content">{{ u.last_login_at ? (u.last_login_at | date: 'medium') : '—' }}</dd></div>
+    <div class="flex justify-between gap-3"><dt class="text-muted">Created</dt><dd class="text-content">{{ u.created_at | date: 'medium' }}</dd></div>
+  </dl>
+</ng-template>

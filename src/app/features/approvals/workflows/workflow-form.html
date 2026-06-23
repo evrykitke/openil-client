@@ -1,0 +1,132 @@
+<div class="card max-w-3xl p-4">
+  @if (shownError()) {
+    <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+      {{ shownError() }}
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Document type</label>
+        <p-select
+          formControlName="document_type"
+          [options]="documentTypes"
+          optionLabel="label"
+          optionValue="value"
+          appendTo="body"
+          styleClass="w-full"
+        />
+        <p class="mt-1 text-xs text-muted">
+          The kind of document this workflow routes. Only one active workflow applies per type.
+        </p>
+      </div>
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Name</label>
+        <input type="text" formControlName="name" class="input" placeholder="e.g. Standard purchasing approval" />
+        @if (form.controls.name.touched && form.controls.name.invalid) {
+          <p class="mt-1 text-sm text-danger-600">Required.</p>
+        }
+      </div>
+    </div>
+
+    <div>
+      <label class="mb-1 block text-sm font-medium text-content">Description</label>
+      <input type="text" formControlName="description" class="input" placeholder="Optional notes for administrators" />
+    </div>
+
+    <label class="flex items-center gap-2 text-sm text-content">
+      <input type="checkbox" formControlName="is_active" />
+      Active — apply this workflow to newly submitted documents
+    </label>
+
+    <div class="border-t border-border pt-3">
+      <div class="mb-2 flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-content">Approval steps</h2>
+          <p class="text-xs text-muted">
+            Approvals are requested in order. A step only applies when the document amount falls in its
+            band; leave a bound blank for no limit.
+          </p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" (click)="addStep()">+ Add step</button>
+      </div>
+
+      @if (steps.length === 0) {
+        <p class="rounded-md border border-dashed border-border px-3 py-6 text-center text-sm text-muted">
+          No steps yet. Add at least one approval step.
+        </p>
+      }
+
+      <div class="space-y-3" formArrayName="steps">
+        @for (g of steps.controls; track $index; let i = $index; let first = $first; let last = $last) {
+          <div [formGroupName]="i" class="rounded-md border border-border p-3">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-sm font-medium text-content">Step {{ i + 1 }}</span>
+              <div class="flex items-center gap-1">
+                <button type="button" class="btn-secondary btn-sm" (click)="moveStep(i, -1)"
+                  [disabled]="first" title="Move up">↑</button>
+                <button type="button" class="btn-secondary btn-sm" (click)="moveStep(i, 1)"
+                  [disabled]="last" title="Move down">↓</button>
+                <button type="button" class="btn-secondary btn-sm" (click)="removeStep(i)"
+                  title="Remove step">✕</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div class="sm:col-span-2">
+                <label class="mb-1 block text-sm font-medium text-content">Step name</label>
+                <input type="text" formControlName="name" class="input" placeholder="e.g. Manager approval" />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-sm font-medium text-content">Approver permission</label>
+                <p-select
+                  formControlName="approver_permission"
+                  [options]="permissionOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  [filter]="true"
+                  placeholder="Select permission"
+                  appendTo="body"
+                  styleClass="w-full"
+                />
+                <p class="mt-1 text-xs text-muted">Any user holding this permission may act on the step.</p>
+              </div>
+              <div>
+                <label class="mb-1 block text-sm font-medium text-content">Pin to user</label>
+                <p-select
+                  formControlName="approver_user_id"
+                  [options]="userOptions()"
+                  optionLabel="label"
+                  optionValue="value"
+                  [filter]="true"
+                  appendTo="body"
+                  styleClass="w-full"
+                />
+                <p class="mt-1 text-xs text-muted">Optionally require a specific approver.</p>
+              </div>
+
+              <div>
+                <label class="mb-1 block text-sm font-medium text-content">Min amount</label>
+                <input type="number" step="0.01" formControlName="min_amount" class="input" placeholder="No minimum" />
+              </div>
+              <div>
+                <label class="mb-1 block text-sm font-medium text-content">Max amount</label>
+                <input type="number" step="0.01" formControlName="max_amount" class="input" placeholder="No maximum" />
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 border-t border-border pt-3">
+      <button type="submit" class="btn-primary" [disabled]="saving()">
+        @if (saving()) { <app-spinner [size]="15" /> }
+        {{ submitLabel() }}
+      </button>
+      <a routerLink="/approvals/workflows" class="btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>

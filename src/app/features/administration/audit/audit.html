@@ -1,0 +1,126 @@
+<div class="mb-4">
+  <h1 class="text-2xl font-semibold tracking-tight text-content">Audit trail</h1>
+  <p class="mt-0.5 text-sm text-muted">A record of who did what, and when. Most recent first.</p>
+</div>
+
+<!-- Filter bar -->
+<div class="card mb-3 space-y-3 p-3">
+  <div class="flex flex-wrap items-end gap-3">
+    <div class="min-w-44">
+      <label class="mb-1 block text-xs font-medium text-subtle">Actor</label>
+      <select class="input" [value]="filters().actor" (change)="patch('actor', $any($event.target).value)">
+        <option value="">All actors</option>
+        @for (a of actors(); track a) { <option [value]="a">{{ a }}</option> }
+      </select>
+    </div>
+    <div class="min-w-40">
+      <label class="mb-1 block text-xs font-medium text-subtle">Entity</label>
+      <select class="input" [value]="filters().resourceType" (change)="patch('resourceType', $any($event.target).value)">
+        <option value="">All entities</option>
+        @for (r of resourceTypes(); track r) { <option [value]="r">{{ r }}</option> }
+      </select>
+    </div>
+    <div class="min-w-36">
+      <label class="mb-1 block text-xs font-medium text-subtle">Action</label>
+      <select class="input" [value]="filters().action" (change)="patch('action', $any($event.target).value)">
+        <option value="">All actions</option>
+        @for (a of actions; track a) { <option [value]="a" class="capitalize">{{ a }}</option> }
+      </select>
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-subtle">From</label>
+      <input type="date" class="input" [value]="filters().from" (change)="patch('from', $any($event.target).value)" />
+    </div>
+    <div>
+      <label class="mb-1 block text-xs font-medium text-subtle">To</label>
+      <input type="date" class="input" [value]="filters().to" (change)="patch('to', $any($event.target).value)" />
+    </div>
+    @if (hasFilters()) {
+      <button type="button" class="btn-ghost btn-sm" (click)="clearFilters()">
+        <i class="pi pi-times" style="font-size: 0.7rem"></i> Clear
+      </button>
+    }
+  </div>
+
+  <div class="flex flex-wrap items-center gap-1.5">
+    <span class="mr-1 text-xs text-subtle">Period:</span>
+    @for (p of ['today', '7d', '30d', 'all']; track p) {
+      <button type="button" class="rounded-md border px-2.5 py-1 text-xs capitalize"
+              [class]="preset() === p ? 'border-primary-300 bg-primary-50 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300' : 'border-line text-muted hover:bg-surface-muted'"
+              (click)="applyPreset($any(p))">
+        {{ p === 'all' ? 'All time' : (p === 'today' ? 'Today' : 'Last ' + p) }}
+      </button>
+    }
+  </div>
+</div>
+
+@if (loading() && logs().length === 0) {
+  <div class="card flex items-center justify-center px-4 py-16">
+    <app-spinner [size]="22" />
+  </div>
+} @else if (error()) {
+  <div class="card px-4 py-10 text-center text-sm text-danger-600">{{ error() }}</div>
+} @else if (logs().length === 0) {
+  <div class="card px-4 py-16 text-center">
+    <p class="text-sm font-medium text-content">No audit activity</p>
+    <p class="mt-1 text-sm text-muted">
+      {{ hasFilters() ? 'No entries match the current filters.' : 'Actions like creating or deleting records will appear here.' }}
+    </p>
+  </div>
+} @else {
+  <div class="card overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="border-b border-line text-xs uppercase tracking-wide text-subtle">
+          <tr>
+            <th class="px-4 py-2.5 font-medium">When</th>
+            <th class="px-4 py-2.5 font-medium">Action</th>
+            <th class="px-4 py-2.5 font-medium">Resource</th>
+            <th class="px-4 py-2.5 font-medium">Summary</th>
+            <th class="px-4 py-2.5 font-medium">Actor</th>
+            <th class="px-4 py-2.5 font-medium">IP</th>
+            <th class="px-4 py-2.5 font-medium text-right">History</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line">
+          @for (log of logs(); track log.id) {
+            <tr class="transition-colors hover:bg-surface-muted/60">
+              <td class="whitespace-nowrap px-4 py-2.5 text-muted">
+                {{ log.occurred_at | date: 'medium' }}
+              </td>
+              <td class="px-4 py-2.5">
+                <span class="inline-flex rounded-full px-2 py-0.5 text-xs font-medium capitalize" [class]="actionClass(log.action)">
+                  {{ log.action }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-content">{{ log.resource_type }}</td>
+              <td class="px-4 py-2.5 text-content">{{ log.summary }}</td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-muted">{{ log.actor_email || '-' }}</td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-muted">{{ log.ip_address || '-' }}</td>
+              <td class="whitespace-nowrap px-4 py-2.5 text-right">
+                @if (log.resource_id) {
+                  <button type="button" class="btn-ghost btn-sm" title="View timeline" (click)="openHistory(log)">
+                    <i class="pi pi-clock" style="font-size: 0.75rem"></i>
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex items-center justify-between border-t border-line px-4 py-2.5 text-sm text-muted">
+      <span>{{ rangeStart() }}-{{ rangeEnd() }} of {{ totalItems() }}</span>
+      <div class="flex items-center gap-1">
+        <button type="button" class="btn-secondary px-2.5 py-1" (click)="prev()" [disabled]="page() <= 1 || loading()">
+          Previous
+        </button>
+        <span class="px-2 text-xs text-subtle">Page {{ page() }} of {{ totalPages() }}</span>
+        <button type="button" class="btn-secondary px-2.5 py-1" (click)="next()" [disabled]="page() >= totalPages() || loading()">
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+}

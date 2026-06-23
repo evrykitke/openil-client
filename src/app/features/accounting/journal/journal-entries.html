@@ -1,0 +1,76 @@
+<app-page-toolbar
+  title="Journal Entries"
+  description="Posted double-entry transactions. Entries are immutable — undo by reversing."
+  [actions]="config()?.toolbarActions ?? []"
+/>
+
+@if (error()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ error() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (config(); as cfg) {
+  <app-data-table
+    [config]="cfg"
+    [data]="rows()"
+    [loading]="loading()"
+    (action)="onAction($event)"
+    (refresh)="load()"
+  />
+}
+
+<p-confirmDialog />
+
+<p-dialog
+  header="Journal entry"
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [modal]="true"
+  [style]="{ width: '46rem' }"
+>
+  @if (detail(); as d) {
+    <div class="mb-3 grid grid-cols-2 gap-x-6 gap-y-1 text-sm">
+      <div class="flex justify-between gap-3"><span class="text-muted">Number</span><span class="text-content">{{ d.entry_number }}</span></div>
+      <div class="flex justify-between gap-3"><span class="text-muted">Date</span><span class="text-content">{{ d.entry_date | date: 'mediumDate' }}</span></div>
+      <div class="flex justify-between gap-3"><span class="text-muted">Status</span><span class="text-content uppercase">{{ d.status }}</span></div>
+      <div class="flex justify-between gap-3"><span class="text-muted">Source</span><span class="text-content">{{ d.source_module }}</span></div>
+      <div class="col-span-2 flex justify-between gap-3"><span class="text-muted">Description</span><span class="text-content">{{ d.description }}</span></div>
+    </div>
+
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="text-left text-muted">
+          <th class="py-1">#</th>
+          <th class="py-1">Account</th>
+          <th class="py-1">Currency</th>
+          <th class="py-1 text-right">Txn debit</th>
+          <th class="py-1 text-right">Txn credit</th>
+          <th class="py-1 text-right">Rate</th>
+          <th class="py-1 text-right">Base debit</th>
+          <th class="py-1 text-right">Base credit</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of d.lines; track l.id) {
+          <tr class="border-t border-border">
+            <td class="py-1">{{ l.line_number }}</td>
+            <td class="py-1">{{ l.account_id }}</td>
+            <td class="py-1">{{ l.txn_currency_code }}</td>
+            <td class="py-1 text-right">{{ l.txn_debit }}</td>
+            <td class="py-1 text-right">{{ l.txn_credit }}</td>
+            <td class="py-1 text-right">{{ l.exchange_rate }}</td>
+            <td class="py-1 text-right">{{ l.debit }}</td>
+            <td class="py-1 text-right">{{ l.credit }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr class="border-t border-border font-medium">
+          <td class="py-1" colspan="6">Totals (base)</td>
+          <td class="py-1 text-right">{{ d.total_debit }}</td>
+          <td class="py-1 text-right">{{ d.total_credit }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  }
+</p-dialog>

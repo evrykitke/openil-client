@@ -1,0 +1,119 @@
+<div class="mb-4 flex items-center gap-2">
+  <a routerLink="/approvals/requests" class="btn-secondary btn-sm">← Inbox</a>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else if (loadError()) {
+  <div class="card px-4 py-12 text-center">
+    <p class="text-sm text-danger-600">{{ loadError() }}</p>
+    <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Try again</button>
+  </div>
+} @else if (request(); as r) {
+  <div class="space-y-4">
+    <!-- Document context -->
+    <div class="card p-4">
+      <div class="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-semibold text-content">{{ r.document_number }}</h1>
+          <p class="text-sm text-muted">{{ r.document_type }}</p>
+        </div>
+        <span class="text-sm font-medium" [class]="statusClass(r.status)">{{ r.status }}</span>
+      </div>
+      <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+        <div>
+          <dt class="text-muted">Amount</dt>
+          <dd class="text-content">{{ r.amount | number: '1.2-2' }} {{ r.currency_code }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Submitted</dt>
+          <dd class="text-content">{{ r.created_at | date: 'medium' }}</dd>
+        </div>
+        <div>
+          <dt class="text-muted">Current step</dt>
+          <dd class="text-content">{{ r.current_step }} of {{ (r.steps).length }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <!-- Step timeline -->
+    <div class="card p-4">
+      <h2 class="mb-3 text-sm font-semibold text-content">Approval steps</h2>
+      <ol class="space-y-2">
+        @for (s of r.steps; track s.id) {
+          <li
+            class="flex items-start gap-3 rounded-md border p-3"
+            [class.border-amber-300]="s.step_number === r.current_step && r.status === 'Pending'"
+            [class.border-border]="!(s.step_number === r.current_step && r.status === 'Pending')"
+          >
+            <span
+              class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-border text-xs font-medium text-content"
+            >{{ s.step_number }}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-medium text-content">{{ s.name }}</span>
+                <span class="text-xs font-medium" [class]="statusClass(s.status)">{{ s.status }}</span>
+              </div>
+              <p class="text-xs text-muted">
+                {{ s.approver_permission.replace('Pages.', '') }}
+                @if (s.approver_user_id) { · pinned approver }
+              </p>
+              @if (s.comment) {
+                <p class="mt-1 text-sm text-content">“{{ s.comment }}”</p>
+              }
+              @if (s.actioned_at) {
+                <p class="mt-0.5 text-xs text-muted">{{ s.actioned_at | date: 'medium' }}</p>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+    </div>
+
+    <!-- Decision panel -->
+    @if (activeStep(); as step) {
+      <div class="card p-4">
+        <h2 class="mb-1 text-sm font-semibold text-content">Your decision · {{ step.name }}</h2>
+        @if (canAct()) {
+          <p class="mb-3 text-sm text-muted">
+            Approving advances the request to the next step; rejecting ends it and notifies the document.
+          </p>
+          @if (error()) {
+            <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+              {{ error() }}
+            </div>
+          }
+          <label class="mb-1 block text-sm font-medium text-content">Comment (optional)</label>
+          <textarea
+            class="input min-h-20 w-full"
+            [ngModel]="comment()"
+            (ngModelChange)="comment.set($event)"
+            placeholder="Add a note for the audit trail"
+          ></textarea>
+          <div class="mt-3 flex items-center gap-2">
+            <button type="button" class="btn-primary" [disabled]="acting()" (click)="approve()">
+              @if (acting()) { <app-spinner [size]="15" /> }
+              Approve
+            </button>
+            <button
+              type="button"
+              class="btn-secondary text-danger-600"
+              [disabled]="acting()"
+              (click)="reject()"
+            >
+              Reject
+            </button>
+          </div>
+        } @else {
+          <p class="text-sm text-muted">{{ blockedReason() }}</p>
+        }
+      </div>
+    } @else if (r.status !== 'Pending') {
+      <div class="card p-4">
+        <p class="text-sm text-muted">
+          This request is {{ r.status.toLowerCase() }} — no further action is needed.
+        </p>
+      </div>
+    }
+  </div>
+}

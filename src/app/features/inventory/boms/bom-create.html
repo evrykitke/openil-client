@@ -1,0 +1,119 @@
+<div class="mb-4">
+  <h1 class="text-xl font-semibold text-content">New bill of materials</h1>
+  <p class="text-sm text-muted">Define the components that make up a manufactured item.</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center p-12"><app-spinner [size]="22" /></div>
+} @else {
+  <div class="card p-4">
+    @if (shownError()) {
+      <div class="mb-3 rounded-md border border-danger-100 bg-danger-50 px-3 py-2 text-sm text-danger-700">
+        {{ shownError() }}
+      </div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="space-y-4">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">BOM code</label>
+          <input type="text" formControlName="bom_code" class="input" placeholder="e.g. BOM-WIDGET-1" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Finished good</label>
+          <p-select formControlName="finished_good_item_id" [options]="finishedGoodOptions()"
+            optionLabel="label" optionValue="value" [filter]="true" placeholder="Manufactured item"
+            appendTo="body" styleClass="w-full" (onChange)="onFinishedGoodChange()" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Output qty</label>
+          <input type="number" step="0.01" formControlName="quantity" class="input" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Output unit</label>
+          <p-select formControlName="unit_of_measure_id" [options]="unitOptions()" optionLabel="label"
+            optionValue="value" [filter]="true" appendTo="body" styleClass="w-full" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Version</label>
+          <input type="number" formControlName="version" class="input" />
+        </div>
+        <div class="flex items-end">
+          <label class="flex items-center gap-2 text-sm text-content">
+            <input type="checkbox" formControlName="is_default" /> Default
+          </label>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Effective date</label>
+          <p-datepicker formControlName="effective_date" dateFormat="yy-mm-dd" [showIcon]="true" styleClass="w-full" appendTo="body" />
+        </div>
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Expiry date</label>
+          <p-datepicker formControlName="expiry_date" dateFormat="yy-mm-dd" [showIcon]="true" styleClass="w-full" appendTo="body" />
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[48rem] text-sm">
+          <thead>
+            <tr class="text-left text-muted">
+              <th class="py-1 pr-2">Component</th>
+              <th class="py-1 pr-2">Unit</th>
+              <th class="py-1 pr-2 text-right">Qty required</th>
+              <th class="py-1 pr-2 text-right">Scrap %</th>
+              <th class="py-1 pr-2 text-right">Op. seq</th>
+              <th class="py-1 pr-2 text-center">Critical</th>
+              <th class="py-1"></th>
+            </tr>
+          </thead>
+          <tbody formArrayName="lines">
+            @for (g of lines.controls; track $index; let i = $index) {
+              <tr [formGroupName]="i" class="border-t border-border align-top">
+                <td class="py-1 pr-2">
+                  <p-select formControlName="component_item_id" [options]="componentOptions()"
+                    optionLabel="label" optionValue="value" [filter]="true" appendTo="body"
+                    styleClass="w-full min-w-[13rem]" (onChange)="onComponentChange(g)" />
+                </td>
+                <td class="py-1 pr-2">
+                  <p-select formControlName="unit_of_measure_id" [options]="unitOptions()"
+                    optionLabel="label" optionValue="value" [filter]="true" appendTo="body" styleClass="w-24" />
+                </td>
+                <td class="py-1 pr-2"><input type="number" step="0.0001" formControlName="quantity_required" class="input w-24 text-right" /></td>
+                <td class="py-1 pr-2"><input type="number" step="0.01" formControlName="scrap_factor" class="input w-20 text-right" /></td>
+                <td class="py-1 pr-2"><input type="number" formControlName="operation_sequence" class="input w-16 text-right" /></td>
+                <td class="py-1 pr-2 text-center"><input type="checkbox" formControlName="is_critical" /></td>
+                <td class="py-1">
+                  <button type="button" class="btn-secondary btn-sm" (click)="removeLine(i)"
+                    [disabled]="lines.length <= 1">✕</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div>
+        <button type="button" class="btn-secondary btn-sm" (click)="addLine()">+ Add component</button>
+      </div>
+
+      <div>
+        <label class="mb-1 block text-sm font-medium text-content">Notes</label>
+        <input type="text" formControlName="notes" class="input" />
+      </div>
+
+      <div class="flex items-center gap-2 border-t border-border pt-3">
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          @if (saving()) { <app-spinner [size]="15" /> }
+          Create BOM
+        </button>
+        <a routerLink="/inventory/boms" class="btn-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+}

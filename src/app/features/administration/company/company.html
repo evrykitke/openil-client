@@ -1,0 +1,97 @@
+<div class="mb-4">
+  <h1 class="text-2xl font-semibold tracking-tight text-content">Company</h1>
+  <p class="mt-0.5 text-sm text-muted">Your organisation's profile and logo.</p>
+</div>
+
+@if (loading()) {
+  <div class="card flex items-center justify-center px-4 py-16">
+    <app-spinner [size]="22" />
+  </div>
+} @else {
+  <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px]">
+    <!-- Details -->
+    <form [formGroup]="form" (ngSubmit)="save()" class="card p-5">
+      <h2 class="mb-4 text-md font-semibold text-content">Profile</h2>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium text-content">Company name</label>
+          <input type="text" class="input" formControlName="companyName" [readonly]="!canEdit" />
+          @if (form.controls.companyName.touched && form.controls.companyName.invalid) {
+            <p class="mt-1 text-sm text-danger-600">Company name is required.</p>
+          }
+        </div>
+
+        <div class="sm:col-span-2">
+          <label class="mb-1 block text-sm font-medium text-content">Legal name</label>
+          <input type="text" class="input" formControlName="legalName" [readonly]="!canEdit" />
+        </div>
+
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Default currency</label>
+          <p-select
+            formControlName="currencyCode"
+            [options]="currencyOptions()"
+            optionLabel="label"
+            optionValue="value"
+            [filter]="true"
+            placeholder="Select currency"
+            appendTo="body"
+            styleClass="w-full"
+            [disabled]="!canEdit"
+          />
+          <p class="mt-1 text-xs text-subtle">
+            Used as the base currency for accounting unless a transaction overrides it per line.
+          </p>
+          @if (form.controls.currencyCode.touched && form.controls.currencyCode.invalid) {
+            <p class="mt-1 text-sm text-danger-600">Select a currency.</p>
+          }
+        </div>
+
+        <div>
+          <label class="mb-1 block text-sm font-medium text-content">Country</label>
+          <input type="text" class="input" formControlName="country" [readonly]="!canEdit" />
+        </div>
+      </div>
+
+      @if (canEdit) {
+        <div class="mt-5 flex justify-end">
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            @if (saving()) { <app-spinner [size]="15" /> <span>Saving…</span> } @else { <span>Save changes</span> }
+          </button>
+        </div>
+      }
+    </form>
+
+    <!-- Logo -->
+    <div class="card p-5">
+      <h2 class="mb-4 text-md font-semibold text-content">Logo</h2>
+
+      <div class="flex flex-col items-center gap-4">
+        <div class="flex h-32 w-full items-center justify-center rounded-md border border-dashed border-line bg-surface-muted">
+          @if (logoUrl(); as url) {
+            <img [src]="url" alt="Company logo" class="max-h-28 max-w-[90%] object-contain" />
+          } @else {
+            <span class="text-sm text-subtle">No logo uploaded</span>
+          }
+        </div>
+
+        @if (canEdit) {
+          <div class="flex w-full items-center justify-center gap-2">
+            <label class="btn-secondary btn-sm cursor-pointer">
+              @if (uploadingLogo()) { <app-spinner [size]="14" /> } @else { <i class="pi pi-upload" style="font-size: 0.75rem"></i> }
+              <span>{{ hasLogo() ? 'Replace' : 'Upload' }}</span>
+              <input type="file" class="hidden" accept="image/png,image/jpeg,image/gif" (change)="onLogoSelected($event)" [disabled]="uploadingLogo()" />
+            </label>
+            @if (hasLogo()) {
+              <button type="button" class="btn-ghost btn-sm text-danger-600" (click)="removeLogo()" [disabled]="uploadingLogo()">
+                <i class="pi pi-trash" style="font-size: 0.75rem"></i><span>Remove</span>
+              </button>
+            }
+          </div>
+          <p class="text-center text-xs text-subtle">JPG, JPEG, PNG, or GIF · up to 2 MB.</p>
+        }
+      </div>
+    </div>
+  </div>
+}
